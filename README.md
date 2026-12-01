@@ -13,7 +13,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 | 3 | 11 a 16 | Álgebra lineal, PCA, cálculo, regresión y series de tiempo | [docs/03_algebra_calculo_regresion_series.md](docs/03_algebra_calculo_regresion_series.md) |
 | 4 | 17 a 19 | EWMA y GARCH, pruebas múltiples y validación hacia adelante | [docs/04_volatilidad_y_validacion.md](docs/04_volatilidad_y_validacion.md) |
 | 5 | 20 a 22 | Portafolios de mínima varianza, máximo Sharpe, shrinkage y posiciones largas y cortas con volatilidad objetivo | [docs/05_portafolios_y_optimizacion.md](docs/05_portafolios_y_optimizacion.md) |
-| 6 | 23 a 28 | Señales sistemáticas: momentum, fuga de información, combinación de señales, carry en divisas, gestión de su riesgo, validación hacia adelante de sus reglas y valor (tipo de cambio real) | [docs/06_senales_sistematicas_fx.md](docs/06_senales_sistematicas_fx.md) |
+| 6 | 23 a 29 | Señales sistemáticas: momentum, fuga de información, combinación de señales, carry en divisas, gestión de su riesgo, validación hacia adelante de sus reglas, valor (tipo de cambio real) y un estudio de valor solo para USD/MXN con 31 años | [docs/06_senales_sistematicas_fx.md](docs/06_senales_sistematicas_fx.md) |
 
 ## Notebooks
 
@@ -47,6 +47,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 | 26 | `clase26_gestion_riesgo_carry.ipynb` | Gestión de riesgo del carry: volatilidad objetivo y reducción tras caídas |
 | 27 | `clase27_validacion_reglas_riesgo.ipynb` | Validación hacia adelante de las reglas de riesgo del carry |
 | 28 | `clase28_valor_tipo_cambio_real.ipynb` | Valor en divisas: tipo de cambio real contra su promedio de 5 años |
+| 29 | `clase29_valor_usdmxn.ipynb` | Valor en USD/MXN con inflación completa: tipo de cambio real, vida media, regresión a 12 meses y regla de valor |
 
 ## Lo más importante que encontré
 
@@ -64,6 +65,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 * Dos reglas de riesgo sobre el carry redujeron las pérdidas grandes: apalancar según la volatilidad reciente de la cartera (objetivo de 4.5%) subió el Sharpe de 0.94 a 1.11 y llevó la asimetría de menos 0.77 a menos 0.27, y reducir a la mitad la exposición tras una caída de 3% bajó la caída máxima de menos 7.43% a menos 5.49% a cambio de rendimiento. La mejora del Sharpe de la primera no se distingue de cero (diferencia de 0.17, intervalo de 95% de menos 0.04 a 0.35), aunque un control con el apalancamiento mezclado al azar sí favorece el momento en que reduce el riesgo (1% del azar iguala el Sharpe real).
 * Con una familia de 19 reglas de riesgo sobre el carry, las de volatilidad objetivo con reacción más rápida (lambda de 0.90) tuvieron el mejor Sharpe (1.18 contra 0.94 sin regla), pero con Bonferroni de 19 pruebas el p de la mejor es 0.295, y el mejor Sharpe de 19 estrategias sin ventaja ya promedia 0.89 por azar. En validación hacia adelante, elegir con el pasado escogió siempre la misma regla y obtuvo un Sharpe fuera de muestra de 1.09 contra 0.93 sin regla, una diferencia menor que el error estándar (0.56).
 * Una señal de valor (tipo de cambio real contra su promedio de 60 meses: largo dólar si está barato y corto si está caro) no mostró ventaja entre 2022 y 2026: Sharpe de menos 0.27 (t de menos 0.49, p de 0.62, error estándar de 0.49), y en un control con las señales repartidas al azar entre pares el 98% de los repartos tuvo un Sharpe igual o mayor (promedio de 0.54). Solo con precio (sin intereses) el Sharpe es 0.13, porque la señal quedó larga en dólares contra MXN y BRL, que pagan carry negativo. Su correlación con el carry es de menos 0.55: combinados, la volatilidad baja de 4.67% a 2.28% y la caída máxima de menos 7.43% a menos 3.33%, pero el Sharpe baja de 0.94 a 0.47. Solo la inflación de Estados Unidos y la zona euro está completa: para MXN, JPY, GBP, CAD y BRL se prolongó entre 18 y 64 meses, así que el resultado, y en particular el de USD/JPY, es poco confiable.
+* Con inflación completa de México (INPC del INEGI) y Estados Unidos (CPI) de 1995 a 2026, el tipo de cambio real de USD/MXN estaba en octubre de 2026 a menos 2.6% de su promedio de 5 años (más 3.9% en logaritmos, unos 4.0% como porcentaje simple, con el cierre del 30 de noviembre), dentro de lo normal (la mitad central de los meses va de menos 4.9% a más 6.7%). Su vida media es de 2.1 años. La desviación explica poco el cambio de los 12 meses siguientes (pendiente de menos 0.24, t de menos 1.85, R2 de 5.6%) y la relación se debilitó desde 2010 (t de menos 0.96). Cuando el dólar estaba barato, el USD/MXN subió 6.5% en 12 meses y 72% de las veces, contra 55% del total. Una regla de valor (comprar dólares si está barato y venderlos si está caro) tuvo un Sharpe de 0.46 (t de 2.40, p de 0.017, error estándar de 0.19) contra 0.28 de siempre largo dólar y ninguno de 2,000 giros al azar la igualó, pero con 5 ventanas y Bonferroni el p de la ventana de 60 meses es 0.085, y la caída máxima fue de menos 33.9%. Con la inflación completa, la desviación de menos 9.0% de la clase 28 resultó ser un efecto de la inflación prolongada.
 
 ## Cómo correr los notebooks
 
@@ -82,10 +84,11 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 * Las limitaciones detalladas de cada clase están en los documentos de `docs/`.
 * Los rendimientos de las carteras de las clases 20 a 24 son solo de precio, sin carry, y el carry de las clases 25 y 26 se aproxima con tasas de corto plazo mensuales de distintas fuentes (no con puntos forward). Los costos de las clases 23 a 26 son un supuesto.
 * La señal de valor de la clase 28 usa inflación prolongada artificialmente para cinco de seis monedas (de 18 a 64 meses), con lo que sus resultados por par, sobre todo el del yen, no son confiables.
+* El estudio de la clase 29 usa un solo par (USD/MXN) con 25 periodos de 12 meses sin traslape, el carry se aproxima con Cetes a 28 días y T-bill a 3 meses (distintas bases) y no hay costos de operación.
 
 ## Próximos pasos
 
-Medir el carry con puntos forward reales, repetir la señal de valor con inflación completa (INEGI, Banxico u OCDE) o con un tipo de cambio real efectivo, usar los costos reales de operación y elegir el parámetro de encogimiento con validación hacia adelante.
+Medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, usar los costos reales de operación y elegir el parámetro de encogimiento con validación hacia adelante.
 
 ## Aviso
 
