@@ -4,6 +4,8 @@ Proyecto de aprendizaje en finanzas cuantitativas. Analiza el tipo de cambio USD
 
 Cada clase es un notebook de Python (Google Colab). Este README es un resumen; el detalle de cada bloque (qué aprendí, resultados y limitaciones) está en la carpeta `docs/`.
 
+Temario completo: docs/00_temario.md
+
 ## Cómo está organizado
 
 | Bloque | Clases | Temas | Detalle |
