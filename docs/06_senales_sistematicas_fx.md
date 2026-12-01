@@ -1,4 +1,4 @@
-# Bloque 6: Señales sistemáticas en divisas (clases 23 a 28)
+# Bloque 6: Señales sistemáticas en divisas (clases 23 a 29)
 
 [Volver al README](../README.md)
 
@@ -20,6 +20,8 @@
 * Hace una validación hacia adelante: cada 126 días elige la regla con mejor Sharpe en el pasado (ventana creciente, con mínimo de 252 días), la usa los 126 días siguientes y mide el lugar que ocupa entre las 19 en ese periodo. Compara el resultado fuera de muestra contra A, contra el promedio de las 19, contra la regla de la clase 26 y contra la mejor de toda la muestra (que usa el futuro).
 * Construye una señal de valor con el tipo de cambio real de cada par: TCR = tipo de cambio por inflación de Estados Unidos entre inflación de la otra moneda (índices de precios al consumidor de FRED con rezago de 2 meses). La señal es el signo contrario de la desviación del logaritmo del TCR contra su promedio de 60 meses: si el dólar está caro la posición es corta, y si está barato es larga. Usa precios desde 2014 y tiene la misma escala de volatilidad (objetivo de 10% por par y tope de 3 veces) y los rendimientos totales con intereses de la clase 25.
 * Cuando FRED no tiene inflación reciente, prolonga la serie con el crecimiento de sus últimos 12 meses y lo avisa. Compara valor con carry, momentum de 126 días, carry más valor, carry más valor más momentum, valor solo con precio y la referencia de siempre largo dólar, y corrige con Bonferroni (5 pruebas). Hace un control con las señales de valor repartidas al azar entre pares (200 repeticiones) y prueba costos de 0, 1, 2 y 5 puntos base.
+* Repite el estudio de valor solo para USD/MXN con inflación completa de enero de 1995 a octubre de 2026: INPC del INEGI (promedio de las dos quincenas de cada mes) y CPI-U de Estados Unidos sin ajuste estacional (octubre de 2025 interpolado porque el BLS no lo publicó). El tipo de cambio real es USD/MXN promedio mensual por CPI de Estados Unidos entre INPC, y la desviación es su logaritmo menos el promedio de los 60 meses anteriores. Para expresarlo en pesos por dólar se divide entre el cociente CPI de Estados Unidos sobre INPC de octubre de 2026 (dólar a precios de octubre de 2026).
+* Estima la vida media con un AR(1) y una prueba ADF, regresa el cambio del USD/MXN en los 12 meses siguientes (desde el cierre del mes siguiente, por el rezago de publicación) contra la desviación con errores Newey-West de 12 rezagos, y lo resume por quintiles. Prueba una regla mensual de largo dólar si está barato y corto si está caro (rezago de 2 meses), con un control que gira la serie de posiciones al azar (2,000 veces), cinco ventanas (36, 48, 60, 84 y 120 meses) con Bonferroni y una versión con intereses (Cetes a 28 días contra T-bill a 3 meses).
   
 ## Contenido
 
@@ -29,7 +31,8 @@
 * `clase26_gestion_riesgo_carry.ipynb`: gestión de riesgo del carry con `numpy`, `pandas` y `scipy`. Ejemplos a mano: con un objetivo de 4.5% y un tope de 2, una volatilidad estimada de 2%, 3%, 4.5%, 6% y 9% da un apalancamiento de 2.00 (el tope corta el 2.25), 1.50, 1.00, 0.75 y 0.50; una pérdida de 7.43%, 10%, 20% y 50% exige ganar 8.03%, 11.11%, 25% y 100% para recuperarse; y con 6 días de ejemplo (0.4%, 0.3%, menos 2.0%, menos 1.5%, 1.0% y 1.2%) la caída llega a menos 3.5% el día 4 y la exposición del día siguiente baja a 0.5. Con datos reales de los mismos seis pares y tasas de la clase 25 (1,570 días del 8 de octubre de 2020 al 21 de octubre de 2026, con 1,065 días evaluados desde el 15 de septiembre de 2022, 4.23 años).
 * `clase27_validacion_reglas_riesgo.ipynb`: validación hacia adelante de reglas de riesgo con `numpy`, `pandas` y `scipy`. Ejemplo a mano con tres estrategias de Sharpe de entrenamiento de 0.8, 0.5 y 0.2 (X, Y y Z) y de prueba de menos 0.1, 0.4 y 0.3: la elegida con el pasado (X) queda en el lugar 3 de 3 y el promedio de las tres (0.20) la habría superado. Simulación de 19 estrategias sin ventaja real con 4.23 años de datos: el Sharpe del mejor promedia 0.89 y el 95% de las veces queda menor a 1.36. Con datos reales de los mismos seis pares y tasas de la clase 25 (1,570 días del 8 de octubre de 2020 al 21 de octubre de 2026, con 1,065 días evaluados desde el 15 de septiembre de 2022, 4.23 años).
 * * `clase28_valor_tipo_cambio_real.ipynb`: valor en divisas con `numpy`, `pandas` y `scipy`. Ejemplo a mano: con un tipo de cambio de 17 y una inflación acumulada de 3% en México y 5% en Estados Unidos, el tipo de cambio real pasa de 17.00 a 18.64 (cambio de 9.2%) y el tipo de cambio que lo habría mantenido igual (paridad) es 17.33. Con el dólar a 19 está 9.6% por arriba de esa paridad y la señal es corta en dólares. Con logaritmos, un TCR actual de 2.95 contra un promedio de 2.855 da una desviación de 0.095 (9.5%) y la misma señal.
-
+* `clase29_valor_usdmxn.ipynb`: valor en USD/MXN con `numpy`, `pandas`, `scipy` y `statsmodels`. Ejemplo a mano con seis meses inventados (desviaciones de menos 10, menos 5, 0, 5, 10 y 15 y cambios de 8, 4, 1, menos 1, menos 3 y menos 6): covarianza de menos 38.75, varianza de 72.92 y pendiente de menos 0.531; con phi de 0.97 la vida media es de 22.8 meses. Usa `usdmxn_mensual.csv` (tipo de cambio, INPC y CPI) y `tasas_mensuales.csv` (Cetes a 28 días y T-bill a 3 meses).
+  
 ## Qué aprendí
 
 * Momentum es una hipótesis económica con una regla simple. En un mercado que cambia de dirección pierde, y el rezago de un día es lo que evita hacer trampa con la información del mismo día.
@@ -78,7 +81,18 @@
 * Valor y carry se contrarrestan (correlación de menos 0.55), mientras que valor y momentum tienen menos 0.33 y carry y momentum menos 0.02. Combinar carry con valor baja la volatilidad de 4.67% a 2.28% y la caída máxima de menos 7.43% a menos 3.33%, pero también el rendimiento de 4.37% a 1.07% y el Sharpe de 0.94 a 0.47. Reduce el riesgo sin mejorar el rendimiento por unidad de riesgo.
 * El momentum de 126 días quedó en menos 0.60 con una caída máxima de menos 20.69%, y carry más valor más momentum en menos 0.05. Valor tiene rotación de 10.28 unidades por año, y con 5 puntos base el Sharpe baja de menos 0.27 a menos 0.40 (casi no cambia la conclusión).
 * La calidad de los datos importa más que el modelo: solo las series de inflación de Estados Unidos y de la zona euro llegan a octubre de 2026. Las de México (hasta julio de 2024), Japón (junio de 2021), Gran Bretaña y Canadá (marzo de 2025) y Brasil (abril de 2025) se prolongaron. Para el yen son 64 meses de inflación supuesta, así que su desviación de 24.4% (dólar caro) y que nunca haya estado larga en dólares contra JPY ni CAD son poco confiables. Al repetir USD/MXN con el INPC completo del INEGI (clase 29), la desviación de octubre de 2026 fue de menos 2.6% y no de menos 9.0%, lo que confirma que la inflación prolongada distorsionaba el resultado.
-
+* Con inflación completa, el tipo de cambio real de USD/MXN estaba en octubre de 2026 a menos 2.6% de su promedio de 5 años (a más 3.9% de toda su historia). Con el cierre del 30 de noviembre (19.69) la desviación estimada es de más 3.9% en logaritmos (unos 4.0% como porcentaje simple: 19.69 entre 18.93), suponiendo la misma inflación de noviembre que la de octubre. La distribución histórica va de menos 18.3% a más 30.9% y la mitad central de los meses de menos 4.9% a más 6.7%, así que hoy no es un extremo.
+* El promedio de 5 años equivale a USD/MXN de 18.93 a precios de octubre de 2026, y los rangos de la desviación se traducen a niveles: muy barato (menos de menos 15%) abajo de 16.1, barato de 16.1 a 18.0, normal (de menos 5% a más 7%) de 18.0 a 20.3, caro de 20.3 a 22.7 y muy caro (más de 20%) arriba de 22.7. Estos niveles suben unos centavos al mes con la inflación.
+* Por rangos, la desviación estuvo en muy barato 4.3% de los meses (diciembre de 1999 a agosto de 2000 y julio de 2023 a mayo de 2024), en barato 20.4%, en normal 50.5%, en caro 18.9% y en muy caro 5.9% (agosto de 2015 a marzo de 2017).
+* La desviación de menos 9.0% de USD/MXN de la clase 28 se debía a inflación prolongada de forma artificial (27 meses). Con el INPC completo es de menos 2.6%.
+* El tipo de cambio real regresa lento: phi mensual de 0.9726 (error estándar de 0.0107) y vida media de 24.9 meses (2.1 años), probablemente mayor por el sesgo de phi en series persistentes. La prueba ADF da p de 0.026, con poca potencia en 31 años.
+* La desviación explica poco el cambio a 12 meses: pendiente de menos 0.243 (t de Newey-West de menos 1.85) y R2 de 5.6%, con 310 meses y solo unos 25 periodos de 12 meses sin traslape. Por subperiodos, de 1999 a 2009 la pendiente es de menos 0.43 (t de menos 2.02, R2 de 16.2%) y de 2010 a 2026 de menos 0.15 (t de menos 0.96, R2 de 2.0%).
+* Por quintiles de la desviación, cuando el dólar estaba muy barato o barato el USD/MXN subió 6.5% y 6.4% en los 12 meses siguientes (y 72.6% y 71.0% de las veces, unos 45 y 44 de 62 meses), en el grupo medio bajó 1.9% (41.9%), y cuando estaba caro o muy caro subió 0.9% y 0.2% (46.8% y 43.5%). El promedio de todos los meses es de más 2.4% y la fracción de veces que subió es de 55%. La información está sobre todo en el lado barato.
+* La regla de valor tuvo un Sharpe de 0.46 (rendimiento de 5.18%, volatilidad de 11.15%, t de 2.40 y p de 0.017) contra 0.28 de siempre largo dólar (p de 0.150), con 321 meses (26.8 años) y un error estándar aproximado de 0.19. Su caída máxima fue de menos 33.9%. El control con la serie de posiciones girada al azar dio un Sharpe promedio de 0.01 (desviación de 0.16, de menos 0.46 a 0.38), y ninguno de los 2,000 giros igualó el 0.46. Con 100 de base en febrero de 2000, la regla llega a 339 y siempre largo dólar a 196 (solo precio, sin costos).
+* La regla no tiene zona neutral: compra si la desviación es negativa y vende si es positiva, así que cambia de posición con movimientos pequeños alrededor de cero (hoy, con más 4%, indicaría vender, pero está dentro de la zona normal y la señal es débil).
+* La ventaja baja al alargar la ventana: Sharpe de 0.55 (36 meses, p de Bonferroni de 0.017), 0.43 (48, 0.118), 0.46 (60, 0.085), 0.25 (84, 1.000) y 0.13 (120, 1.000). La señal parece un ciclo de 1 a 3 años más que un valor de largo plazo. Con la ventana fijada antes (60 meses) y Bonferroni de 5 pruebas el resultado no pasa 5%.
+* Con intereses, valor tiene Sharpe de 0.44 (rendimiento de 4.94%, p de 0.023, caída máxima de menos 30.0%) y siempre largo dólar de menos 0.16 (rendimiento de menos 1.83%), porque estar largo en dólares contra Cetes paga un diferencial negativo. Valor casi no cambia porque está la mitad del tiempo largo y la mitad corto.
+  
 ## Conclusión de la clase 23
 
 Una señal de momentum de precio con ventanas de 1 a 12 meses, escalada por volatilidad y aplicada a seis pares contra el dólar, no mostró evidencia de ventaja entre octubre de 2021 y octubre de 2026: los Sharpe antes de costos fueron de menos 0.33 a 0.21, con un error estándar de 0.44, y ningún p pasó de 0.45 ni siquiera sin corregir. Con costos supuestos de 1 a 10 puntos base por unidad operada, los resultados empeoraron, y la referencia de siempre largo dólar tuvo un Sharpe mayor (0.50), también sin significancia. El periodo es corto, el análisis no incluye carry y las explicaciones posibles del resultado (un periodo sin tendencias sostenidas, la falta de carry o simplemente que no haya ventaja) no están probadas.
@@ -97,6 +111,9 @@ Con una familia de 19 reglas de riesgo sobre el carry, las de volatilidad objeti
 ## Conclusión de la clase 28
 
 Una señal de valor basada en el tipo de cambio real contra su promedio de 5 años no mostró ventaja en seis pares contra el dólar entre septiembre de 2022 y octubre de 2026 (Sharpe de menos 0.27, p de 0.62 y error estándar de 0.49). La señal quedó larga en dólares contra MXN y BRL, que pagan carry negativo, y con solo precio el Sharpe es 0.13. Valor se correlaciona en menos 0.55 con el carry, y combinarlos baja la volatilidad de 4.67% a 2.28% y la caída máxima de menos 7.43% a menos 3.33%, pero el Sharpe baja de 0.94 a 0.47. El resultado es poco confiable en cinco de las seis monedas porque la inflación se prolongó artificialmente de 18 a 64 meses. Las desviaciones de la última fecha por par no deben tomarse como un dato descriptivo: solo la del euro (menos 4.4%) usa inflación completa, y la de USD/MXN (menos 9.0%) se corrigió a menos 2.6% al repetirla con el INPC completo en la clase 29.
+## Conclusión de la clase 29
+
+Con 31 años de inflación completa de México y Estados Unidos, el tipo de cambio real de USD/MXN estaba en octubre de 2026 a menos 2.6% de su promedio de 5 años (alrededor de 4% arriba con el cierre del 30 de noviembre: 19.69 contra un promedio de 18.93), dentro de su rango normal, y tarda unos 2 años en reducir la desviación a la mitad. La desviación explica poco el cambio de los 12 meses siguientes (R2 de 5.6%) y la relación se debilitó desde 2010. Después de meses con el dólar barato, el USD/MXN estaba más alto un año después en 72% de los casos contra 55% del total. Una regla de valor tuvo un Sharpe de 0.46 que ningún giro al azar igualó, y se mantuvo con intereses (0.44), pero la ventaja baja al alargar la ventana, con la ventana de 60 meses el p con Bonferroni es de 0.085 y la caída máxima fue de menos 33.9%. Es una señal prometedora y lenta, no concluyente, y en este momento es neutral: no indica un peso caro ni uno barato.
 
 ## Resultados de la clase 23
 
@@ -338,6 +355,71 @@ Costos (Sharpe con 0, 1, 2 y 5 puntos base por unidad operada):
 | Carry | 11.49 | 0.94 | 0.91 | 0.89 | 0.81 |
 | Carry + valor | 3.03 | 0.47 | 0.45 | 0.43 | 0.38 |
 | Carry + valor + momentum | 12.30 | menos 0.05 | menos 0.13 | menos 0.21 | menos 0.46 |
+## Resultados de la clase 29
+
+Datos mensuales de enero de 1995 a octubre de 2026 (383 meses con noviembre de 2026 solo con tipo de cambio). Desviación del logaritmo del tipo de cambio real contra su promedio de 60 meses, que empieza en diciembre de 1999. Regla de valor de febrero de 2000 a octubre de 2026 (321 meses, 26.8 años).
+
+Desviación de octubre de 2026: menos 2.6% contra el promedio de 5 años y más 3.9% contra el de toda la historia. Cierre del 30 de noviembre de 2026: 19.69, con 6.6% arriba del promedio de octubre y desviación estimada de más 3.9% (más 4.0% como porcentaje simple, 19.69 entre 18.93).
+
+Distribución de la desviación de 5 años: mínimo de menos 18.3%, primer cuartil de menos 4.9%, mediana de menos 0.4%, tercer cuartil de 6.7% y máximo de 30.9%.
+
+Rangos de la desviación en niveles de USD/MXN a precios de octubre de 2026 (promedio de 5 años de 18.93) y periodos en que ocurrieron (episodios de menos de 3 meses omitidos):
+
+| Rango | Lectura | USD/MXN | Meses | Periodos |
+|---|---|---|---|---|
+| Menos de menos 15% | Muy barato | Menos de 16.1 | 4.3% | Dic 1999 a ago 2000; jul 2023 a may 2024 |
+| De menos 15% a menos 5% | Barato | 16.1 a 18.0 | 20.4% | May 2000 a ago 2002; nov 2022 a nov 2023; jul 2025 a sep 2026 |
+| De menos 5% a más 7% | Normal | 18.0 a 20.3 | 50.5% | Sep 2002 a mar 2008; dic 2009 a ene 2015; ene 2019 a oct 2022; ago 2024 a jun 2025 |
+| De más 7% a más 20% | Caro | 20.3 a 22.7 | 18.9% | Abr a oct 2004; oct 2008 a nov 2009; feb 2015 a abr 2016; abr 2017 a dic 2018; mar a ago 2020 |
+| Más de más 20% | Muy caro | Más de 22.7 | 5.9% | Ago 2015 a mar 2017 |
+
+Vida media: phi mensual de 0.9726 (error estándar de 0.0107), vida media de 24.9 meses. ADF de menos 3.10 (p de 0.026).
+
+Regresión del cambio de USD/MXN a 12 meses contra la desviación (errores Newey-West de 12 rezagos):
+
+| Periodo | Meses | Pendiente | t | R2 |
+|---|---|---|---|---|
+| Toda la muestra | 310 | menos 0.243 | menos 1.85 | 0.056 |
+| 1999 a 2009 | 121 | menos 0.434 | menos 2.02 | 0.162 |
+| 2010 a 2026 | 189 | menos 0.148 | menos 0.96 | 0.020 |
+
+Por quintiles de la desviación:
+
+| Grupo | Meses | Desviación promedio | Cambio a 12 meses | Veces que subió |
+|---|---|---|---|---|
+| 1 muy barato | 62 | menos 13.0% | 6.5% | 72.6% |
+| 2 | 62 | menos 3.4% | 6.4% | 71.0% |
+| 3 | 62 | 0.0% | menos 1.9% | 41.9% |
+| 4 | 62 | 5.1% | 0.9% | 46.8% |
+| 5 muy caro | 62 | 15.2% | 0.2% | 43.5% |
+
+Cambio promedio de todos los meses: más 2.4% a 12 meses, y subió en 55% de los meses.
+
+Regla de valor, sin intereses (error estándar aproximado del Sharpe de 0.19):
+
+| Estrategia | Rendimiento | Volatilidad | Sharpe | t | p | Caída máxima |
+|---|---|---|---|---|---|---|
+| Valor (corto si caro) | 5.18% | 11.15% | 0.46 | 2.40 | 0.017 | menos 33.9% |
+| Siempre largo USD | 3.13% | 11.22% | 0.28 | 1.44 | 0.150 | menos 31.6% |
+
+La regla estuvo larga en dólares 52% de los meses. Con 100 de base en febrero de 2000 llega a 339 contra 196 de siempre largo dólar. Control con la serie de posiciones girada al azar (2,000 repeticiones): Sharpe promedio de 0.01, desviación de 0.16, mínimo de menos 0.46 y máximo de 0.38. Fracción con Sharpe igual o mayor al real: 0.000.
+
+Ventanas del promedio:
+
+| Ventana | Meses | Rendimiento | Sharpe | t | p | p Bonferroni | Caída máxima |
+|---|---|---|---|---|---|---|---|
+| 36 | 345 | 6.11% | 0.55 | 2.94 | 0.003 | 0.017 | menos 30.2% |
+| 48 | 333 | 4.78% | 0.43 | 2.27 | 0.024 | 0.118 | menos 36.1% |
+| 60 | 321 | 5.18% | 0.46 | 2.40 | 0.017 | 0.085 | menos 33.9% |
+| 84 | 297 | 2.90% | 0.25 | 1.25 | 0.211 | 1.000 | menos 45.0% |
+| 120 | 261 | 1.52% | 0.13 | 0.59 | 0.556 | 1.000 | menos 50.9% |
+
+Con intereses (Cetes a 28 días contra T-bill a 3 meses):
+
+| Estrategia | Rendimiento | Volatilidad | Sharpe | t | p | Caída máxima |
+|---|---|---|---|---|---|---|
+| Valor con intereses | 4.94% | 11.18% | 0.44 | 2.28 | 0.023 | menos 30.0% |
+| Siempre largo USD con intereses | menos 1.83% | 11.26% | menos 0.16 | menos 0.84 | 0.402 | menos 52.1% |
 
 ## Limitaciones
 
@@ -374,3 +456,10 @@ Costos (Sharpe con 0, 1, 2 y 5 puntos base por unidad operada):
 * La ventana de 60 meses y el rezago de 2 meses se fijaron antes de ver los resultados y no se optimizaron, pero valor se mueve en horizontes de años y la muestra de evaluación tiene 4.23 años con seis pares muy ligados, así que el análisis solo detecta ventajas muy grandes, y que no salga una ventaja no demuestra que no exista. Las señales empiezan en diciembre de 2018, pero la evaluación comienza en septiembre de 2022 porque el carry de la clase 25 empieza después del calentamiento.
 * El control con señales repartidas al azar mezcla pares con distinto diferencial de tasas, y su promedio positivo (0.54) refleja en parte que valor cayó en pares donde pagar carry era caro. No es una prueba de que la señal sea inversa. Bonferroni con 5 pruebas es conservador porque las señales están correlacionadas.
 * Se usa el tipo de cambio bilateral y no un tipo de cambio real efectivo (contra una canasta de socios comerciales), que es lo que normalmente se usa para medir el valor de una moneda. Las limitaciones de la clase 25 sobre las tasas aproximadas, y los costos supuestos de 1, 2 y 5 puntos base, también aplican.
+* Es un solo par con unos 25 periodos de 12 meses sin traslape, así que cualquier resultado tiene un margen de error grande. Los periodos de 12 meses se traslapan en la regresión (por eso los errores Newey-West) y los quintiles contienen pocos episodios independientes (62 meses cada uno, unos 5 años), así que el 72% de veces que subió tras un dólar barato no son 45 eventos independientes.
+* Con 5 ventanas y Bonferroni, la fijada antes (60 meses) no pasa 5% (p de 0.085), y las ventanas más cortas funcionan mejor, lo que sugiere que la señal es un ciclo de pocos años. La de 36 meses se vio después de los resultados. Las cinco ventanas están muy correlacionadas, así que Bonferroni es conservador.
+* La regla no escala por volatilidad y no tiene zona neutral (cambia de posición con movimientos pequeños alrededor de cero), y tiene una caída máxima de menos 33.9% sin revisar en qué años ocurrió. No incluye costos de operación ni spreads, y las posiciones se toman al cierre del mes con un rezago de 2 meses para la inflación.
+* La inflación se publica con rezago y la del INPC puede revisarse. La desviación estimada de hoy supone que la inflación de noviembre es igual a la de octubre, y los niveles de USD/MXN de los rangos usan la inflación de octubre y suben unos centavos al mes. El CPI de octubre de 2025 es una interpolación.
+* Los periodos de cada rango omiten episodios de menos de 3 meses y unen los separados por menos de 3 meses, y las fracciones de meses son aproximadas.
+* El carry se aproxima con el promedio mensual de las subastas de Cetes a 28 días (rendimiento) contra el T-bill a 3 meses de FRED (base de descuento), dividiendo el diferencial anual entre 12 con un mes de rezago, y no con puntos forward. En 1995, con tasas de Cetes arriba de 40%, la aproximación es gruesa.
+* Se usa el tipo de cambio bilateral con Estados Unidos y no un tipo de cambio real efectivo contra una canasta de socios, y la ventana de 60 meses supone un promedio estable en el tiempo, aunque el nivel de equilibrio puede haber cambiado.
