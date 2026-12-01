@@ -1,4 +1,4 @@
-# Bloque 6: Señales sistemáticas en divisas (clases 23 a 27)
+# Bloque 6: Señales sistemáticas en divisas (clases 23 a 28)
 
 [Volver al README](../README.md)
 
@@ -18,6 +18,8 @@
 * Mide rendimiento, volatilidad, Sharpe, peor mes, asimetría, caída máxima, la pérdida promedio del peor 5% de los días y el cociente de rendimiento entre caída máxima (Calmar). Compara el Sharpe de B y C contra A con un bootstrap por bloques de 21 días (1,000 remuestreos), hace un control mezclando en el tiempo el apalancamiento de B (200 repeticiones) y prueba costos de 0, 1, 2 y 5 puntos base.
 * Arma una familia de 19 reglas de riesgo sobre el carry de la clase 25: sin regla (A), 12 de volatilidad objetivo (B, con lambda de 0.90, 0.94, 0.97 y 0.99 y topes de 1.5, 2 y 3) y 6 de reducción de exposición tras una caída (C, con umbrales de 2%, 3% y 5% y exposición de 0.25 o 0.5). Calcula el Sharpe de cada una y corrige la mejor con Bonferroni (19 pruebas).
 * Hace una validación hacia adelante: cada 126 días elige la regla con mejor Sharpe en el pasado (ventana creciente, con mínimo de 252 días), la usa los 126 días siguientes y mide el lugar que ocupa entre las 19 en ese periodo. Compara el resultado fuera de muestra contra A, contra el promedio de las 19, contra la regla de la clase 26 y contra la mejor de toda la muestra (que usa el futuro).
+* Construye una señal de valor con el tipo de cambio real de cada par: TCR = tipo de cambio por inflación de Estados Unidos entre inflación de la otra moneda (índices de precios al consumidor de FRED con rezago de 2 meses). La señal es el signo contrario de la desviación del logaritmo del TCR contra su promedio de 60 meses: si el dólar está caro la posición es corta, y si está barato es larga. Usa precios desde 2014 y tiene la misma escala de volatilidad (objetivo de 10% por par y tope de 3 veces) y los rendimientos totales con intereses de la clase 25.
+* Cuando FRED no tiene inflación reciente, prolonga la serie con el crecimiento de sus últimos 12 meses y lo avisa. Compara valor con carry, momentum de 126 días, carry más valor, carry más valor más momentum, valor solo con precio y la referencia de siempre largo dólar, y corrige con Bonferroni (5 pruebas). Hace un control con las señales de valor repartidas al azar entre pares (200 repeticiones) y prueba costos de 0, 1, 2 y 5 puntos base.
   
 ## Contenido
 
@@ -26,6 +28,7 @@
 * `clase25_carry_fx.ipynb`: carry en divisas con `numpy`, `pandas` y `scipy`. Ejemplo a mano de una posición corta en USD/MXN con tasas supuestas de 7% (peso) y 4% (dólar): en 5 días con rendimientos de USD/MXN de 0.2%, menos 0.1%, 0.4%, menos 0.3% y 0.1%, el precio da menos 0.300%, el carry (3% entre 252 por día) da 0.0595% y el total es menos 0.2405%. Con un carry de 3% y una volatilidad de precio de 12%, el Sharpe del carry puro es 0.25, y un año con el precio una desviación en contra deja menos 9%. Con datos reales de seis pares contra el dólar (USD/MXN, USD/JPY, USD/EUR, USD/GBP, USD/CAD y USD/BRL) se usan 1,570 días del 8 de octubre de 2020 al 21 de octubre de 2026 y se evalúan 1,065 días desde el 15 de septiembre de 2022 (4.23 años), las mismas fechas de la clase 24. Las tasas vienen de FRED: interbancaria a 3 meses (OCDE) para Estados Unidos, México, Japón y Canadá, tasa de depósito del BCE para el euro (serie diaria, promediada por mes), y tasa de call money para Gran Bretaña y Brasil. El diferencial promedio contra el dólar desde septiembre de 2022 es de menos 5.30 puntos para USD/MXN, 4.05 para USD/JPY, 1.80 para USD/EUR, 0.27 para USD/GBP, 0.94 para USD/CAD y menos 8.72 para USD/BRL.
 * `clase26_gestion_riesgo_carry.ipynb`: gestión de riesgo del carry con `numpy`, `pandas` y `scipy`. Ejemplos a mano: con un objetivo de 4.5% y un tope de 2, una volatilidad estimada de 2%, 3%, 4.5%, 6% y 9% da un apalancamiento de 2.00 (el tope corta el 2.25), 1.50, 1.00, 0.75 y 0.50; una pérdida de 7.43%, 10%, 20% y 50% exige ganar 8.03%, 11.11%, 25% y 100% para recuperarse; y con 6 días de ejemplo (0.4%, 0.3%, menos 2.0%, menos 1.5%, 1.0% y 1.2%) la caída llega a menos 3.5% el día 4 y la exposición del día siguiente baja a 0.5. Con datos reales de los mismos seis pares y tasas de la clase 25 (1,570 días del 8 de octubre de 2020 al 21 de octubre de 2026, con 1,065 días evaluados desde el 15 de septiembre de 2022, 4.23 años).
 * `clase27_validacion_reglas_riesgo.ipynb`: validación hacia adelante de reglas de riesgo con `numpy`, `pandas` y `scipy`. Ejemplo a mano con tres estrategias de Sharpe de entrenamiento de 0.8, 0.5 y 0.2 (X, Y y Z) y de prueba de menos 0.1, 0.4 y 0.3: la elegida con el pasado (X) queda en el lugar 3 de 3 y el promedio de las tres (0.20) la habría superado. Simulación de 19 estrategias sin ventaja real con 4.23 años de datos: el Sharpe del mejor promedia 0.89 y el 95% de las veces queda menor a 1.36. Con datos reales de los mismos seis pares y tasas de la clase 25 (1,570 días del 8 de octubre de 2020 al 21 de octubre de 2026, con 1,065 días evaluados desde el 15 de septiembre de 2022, 4.23 años).
+* * `clase28_valor_tipo_cambio_real.ipynb`: valor en divisas con `numpy`, `pandas` y `scipy`. Ejemplo a mano: con un tipo de cambio de 17 y una inflación acumulada de 3% en México y 5% en Estados Unidos, el tipo de cambio real pasa de 17.00 a 18.64 (cambio de 9.2%) y el tipo de cambio que lo habría mantenido igual (paridad) es 17.33. Con el dólar a 19 está 9.6% por arriba de esa paridad y la señal es corta en dólares. Con logaritmos, un TCR actual de 2.95 contra un promedio de 2.855 da una desviación de 0.095 (9.5%) y la misma señal.
 
 ## Qué aprendí
 
@@ -68,6 +71,13 @@
 * Fuera de muestra (813 días, 3.23 años, con un error estándar del Sharpe de 0.56), la regla elegida tuvo un Sharpe de 1.09 (p de 0.050) contra 0.93 sin regla, 1.01 del promedio de las 19 y 1.06 de la regla de la clase 26. Las diferencias (de 0.04 a 0.17) son mucho menores que el error estándar, y la caída máxima de la elegida (menos 7.37%) casi no mejoró la de A (menos 7.44%).
 * Como la regla elegida nunca cambió, la validación hacia adelante da exactamente el mismo resultado que la mejor de toda la muestra, así que aporta poca evidencia independiente. La estabilidad de la elección es una señal a favor, pero no demuestra una ventaja.
 * Reaccionar más rápido a la volatilidad cuesta más rotación: A rota 11.49 unidades por año, B con lambda de 0.94 y tope de 2 rota 19.94, B con lambda de 0.90 y tope de 3 rota 27.25 y C con caída de 3% rota 13.92.
+* La señal de valor no mostró ventaja: Sharpe de menos 0.27, con t de menos 0.49 y p de 0.62 (Bonferroni de 1.00), con un error estándar de 0.49 en 4.23 años. Ningún Sharpe de la clase se distingue de cero salvo, sin corregir, el carry (0.94, p de 0.054, y 0.271 con Bonferroni de 5 pruebas).
+* Valor es una señal lenta: el tipo de cambio real tarda años en regresar a su promedio, y hay 84 meses con señal desde diciembre de 2018. En una muestra de 4.23 años pesa poco la reversión y mucho la deriva del precio y los intereses.
+* Separar los intereses ayuda a entender el resultado: con precio solo el Sharpe es 0.13 (rendimiento de 0.62%), y con intereses es menos 0.27 (rendimiento de menos 1.30%), una diferencia de unos 1.9 puntos porcentuales al año. La señal estuvo larga en dólares el 71% de los días contra MXN y el 29% contra BRL, dos monedas con tasas mucho más altas que la de Estados Unidos, así que paga carry negativo.
+* En el control con señales repartidas al azar entre pares, el Sharpe promedió 0.54 (desviación de 0.41, de menos 0.34 a 1.33) y el 98% de los repartos igualó o superó el real de menos 0.27. Se lee como que la señal real cae en pares donde se paga carry, no como evidencia de que valor funcione al revés: con 4.23 años y seis pares muy ligados, la diferencia de unas 2 desviaciones no es concluyente.
+* Valor y carry se contrarrestan (correlación de menos 0.55), mientras que valor y momentum tienen menos 0.33 y carry y momentum menos 0.02. Combinar carry con valor baja la volatilidad de 4.67% a 2.28% y la caída máxima de menos 7.43% a menos 3.33%, pero también el rendimiento de 4.37% a 1.07% y el Sharpe de 0.94 a 0.47. Reduce el riesgo sin mejorar el rendimiento por unidad de riesgo.
+* El momentum de 126 días quedó en menos 0.60 con una caída máxima de menos 20.69%, y carry más valor más momentum en menos 0.05. Valor tiene rotación de 10.28 unidades por año, y con 5 puntos base el Sharpe baja de menos 0.27 a menos 0.40 (casi no cambia la conclusión).
+* La calidad de los datos importa más que el modelo: solo las series de inflación de Estados Unidos y de la zona euro llegan a octubre de 2026. Las de México (hasta julio de 2024), Japón (junio de 2021), Gran Bretaña y Canadá (marzo de 2025) y Brasil (abril de 2025) se prolongaron. Para el yen son 64 meses de inflación supuesta, así que su desviación de 24.4% (dólar caro) y que nunca haya estado larga en dólares contra JPY ni CAD son poco confiables. Al repetir USD/MXN con el INPC completo del INEGI (clase 29), la desviación de octubre de 2026 fue de menos 2.6% y no de menos 9.0%, lo que confirma que la inflación prolongada distorsionaba el resultado.
 
 ## Conclusión de la clase 23
 
@@ -84,6 +94,9 @@ Dos reglas de riesgo aplicadas al carry de la clase 25 redujeron las pérdidas g
 ## Conclusión de la clase 27
 
 Con una familia de 19 reglas de riesgo sobre el carry, las de volatilidad objetivo con reacción más rápida (lambda de 0.90) tuvieron el mejor Sharpe (1.18 contra 0.94 sin regla), pero con la corrección de Bonferroni para 19 pruebas el p de la mejor es 0.295, y el mejor Sharpe de 19 estrategias sin ventaja ya promedia 0.89 por azar. En la validación hacia adelante, elegir con el pasado escogió siempre la misma regla, que quedó en promedio en el lugar 5.1 de 19 (se espera 10 sin habilidad), y obtuvo un Sharpe fuera de muestra de 1.09 contra 0.93 sin regla, una diferencia menor que el error estándar de 0.56. El resultado es consistente con la idea de que reaccionar rápido a la volatilidad ayuda al carry, pero no la demuestra: el periodo es corto (3.23 años fuera de muestra), la familia de reglas se armó después de ver el resultado de la clase 26 y las explicaciones posibles (que la volatilidad se agrupa y se anticipa parcialmente, o simplemente que esta muestra fue favorable) no están probadas.
+## Conclusión de la clase 28
+
+Una señal de valor basada en el tipo de cambio real contra su promedio de 5 años no mostró ventaja en seis pares contra el dólar entre septiembre de 2022 y octubre de 2026 (Sharpe de menos 0.27, p de 0.62 y error estándar de 0.49). La señal quedó larga en dólares contra MXN y BRL, que pagan carry negativo, y con solo precio el Sharpe es 0.13. Valor se correlaciona en menos 0.55 con el carry, y combinarlos baja la volatilidad de 4.67% a 2.28% y la caída máxima de menos 7.43% a menos 3.33%, pero el Sharpe baja de 0.94 a 0.47. El resultado es poco confiable en cinco de las seis monedas porque la inflación se prolongó artificialmente de 18 a 64 meses. Las desviaciones de la última fecha por par no deben tomarse como un dato descriptivo: solo la del euro (menos 4.4%) usa inflación completa, y la de USD/MXN (menos 9.0%) se corrigió a menos 2.6% al repetirla con el INPC completo en la clase 29.
 
 ## Resultados de la clase 23
 
@@ -282,6 +295,49 @@ Resultado fuera de muestra (813 días, 3.23 años, mismas fechas para todas):
 El error estándar aproximado del Sharpe fuera de muestra es 0.56. No hubo cambios de regla entre periodos, así que la elegida y la mejor de toda la muestra coinciden.
 
 Rotación anual de cuatro reglas de la familia (unidades operadas por año): A, 11.49; B con lambda de 0.94 y tope de 2, 19.94; B con lambda de 0.90 y tope de 3, 27.25; C con caída de 3% y exposición de 0.5, 13.92.
+## Resultados de la clase 28
+
+Evaluación del 15 de septiembre de 2022 al 21 de octubre de 2026 (4.23 años), con rendimientos totales (precio más intereses), rezago de un día, rezago de 2 meses en la inflación, ventana de 60 meses y escala de volatilidad de 10% por par.
+
+Desviación del tipo de cambio real contra su promedio de 5 años en el último mes con dato (positiva significa dólar caro):
+
+| Par | Desviación | Señal | Inflación |
+|---|---|---|---|
+| USD/MXN | menos 9.0% | largo USD | prolongada 27 meses |
+| USD/JPY | 24.4% | corto USD | prolongada 64 meses |
+| USD/EUR | menos 4.4% | largo USD | completa |
+| USD/GBP | menos 4.6% | largo USD | prolongada 19 meses |
+| USD/CAD | 6.4% | corto USD | prolongada 19 meses |
+| USD/BRL | menos 3.4% | largo USD | prolongada 18 meses |
+
+Nota: con el INPC completo (clase 29), la desviación de USD/MXN en octubre de 2026 es de menos 2.6%.
+
+El primer mes con señal de valor es diciembre de 2018 (84 meses con señal). Fracción de días largo en dólares con la señal de valor: MXN 0.71, JPY 0.00, EUR 0.20, GBP 0.45, CAD 0.00 y BRL 0.29.
+
+| Estrategia | Rendimiento | Volatilidad | Sharpe | t | p | p Bonferroni | Peor mes | Asimetría | Caída máxima |
+|---|---|---|---|---|---|---|---|---|---|
+| Valor | menos 1.30% | 4.89% | menos 0.27 | menos 0.49 | 0.623 | 1.000 | menos 2.29% | 0.15 | menos 6.25% |
+| Carry | 4.37% | 4.67% | 0.94 | 1.93 | 0.054 | 0.271 | menos 3.74% | menos 0.77 | menos 7.43% |
+| Momentum 126d | menos 3.43% | 5.73% | menos 0.60 | menos 1.23 | 0.219 | 1.000 | menos 4.84% | menos 0.07 | menos 20.69% |
+| Carry + valor | 1.07% | 2.28% | 0.47 | 0.86 | 0.389 | 1.000 | menos 1.07% | 0.81 | menos 3.33% |
+| Carry + valor + momentum | menos 0.09% | 1.85% | menos 0.05 | menos 0.09 | 0.932 | 1.000 | menos 1.79% | menos 0.31 | menos 5.62% |
+| Valor (solo precio) | 0.62% | 4.89% | 0.13 | 0.23 | 0.816 | | menos 2.18% | 0.08 | menos 5.97% |
+| Siempre largo USD | 0.53% | 7.48% | 0.07 | 0.14 | 0.885 | | menos 4.53% | 0.25 | menos 13.03% |
+
+Error estándar aproximado del Sharpe: 0.49.
+
+Correlación entre los rendimientos de las señales: valor y carry, menos 0.55; valor y momentum, menos 0.33; carry y momentum, menos 0.02. Fracción de días en que valor y carry coinciden en el signo: MXN 0.10, JPY 0.00, EUR 0.20, GBP 0.34, CAD 0.03 y BRL 0.52.
+
+Control con las señales de valor repartidas al azar entre pares (200 repeticiones): Sharpe promedio de 0.54, desviación de 0.41, mínimo de menos 0.34 y máximo de 1.33. La fracción con Sharpe igual o mayor al real (menos 0.27) fue 0.980.
+
+Costos (Sharpe con 0, 1, 2 y 5 puntos base por unidad operada):
+
+| Estrategia | Rotación anual | 0 pb | 1 pb | 2 pb | 5 pb |
+|---|---|---|---|---|---|
+| Valor | 10.28 | menos 0.27 | menos 0.29 | menos 0.32 | menos 0.40 |
+| Carry | 11.49 | 0.94 | 0.91 | 0.89 | 0.81 |
+| Carry + valor | 3.03 | 0.47 | 0.45 | 0.43 | 0.38 |
+| Carry + valor + momentum | 12.30 | menos 0.05 | menos 0.13 | menos 0.21 | menos 0.46 |
 
 ## Limitaciones
 
@@ -314,3 +370,7 @@ Rotación anual de cuatro reglas de la familia (unidades operadas por año): A, 
 * La parrilla de parámetros (lambda, tope, umbral y exposición) es de pocos valores y no incluye el objetivo de volatilidad (4.5%), que se mantuvo fijo. Un objetivo distinto cambia el apalancamiento promedio, pero no el Sharpe de las reglas B salvo por el tope.
 * No se midieron los costos de la regla elegida (lambda de 0.90 y tope de 1.5), solo la rotación de cuatro reglas de la familia. Reaccionar más rápido a la volatilidad aumenta la rotación (27.25 con lambda de 0.90 y tope de 3 contra 11.49 de A), lo que reduce el Sharpe con costos, y los puntos base son un supuesto.
 * Las limitaciones de las clases 25 y 26 sobre las tasas aproximadas, el apalancamiento sin costo de financiamiento y las pocas caídas fuertes en la muestra también aplican.
+* * La inflación de la clase 28 está completa solo para Estados Unidos y la zona euro. Para México, Japón, Gran Bretaña, Canadá y Brasil se prolongó con el crecimiento de los últimos 12 meses de cada serie (de 18 a 64 meses), así que el tipo de cambio real de esas monedas contiene inflación supuesta. El caso del yen (64 meses prolongados con una inflación de 2020 y 2021 cercana a cero) probablemente exagera la desviación de 24.4% y deja la señal siempre corta en dólares; la de CAD también quedó en 0.00 de días largos. El resultado por par y el de la cartera no son confiables hasta repetirlo con inflación completa.
+* La ventana de 60 meses y el rezago de 2 meses se fijaron antes de ver los resultados y no se optimizaron, pero valor se mueve en horizontes de años y la muestra de evaluación tiene 4.23 años con seis pares muy ligados, así que el análisis solo detecta ventajas muy grandes, y que no salga una ventaja no demuestra que no exista. Las señales empiezan en diciembre de 2018, pero la evaluación comienza en septiembre de 2022 porque el carry de la clase 25 empieza después del calentamiento.
+* El control con señales repartidas al azar mezcla pares con distinto diferencial de tasas, y su promedio positivo (0.54) refleja en parte que valor cayó en pares donde pagar carry era caro. No es una prueba de que la señal sea inversa. Bonferroni con 5 pruebas es conservador porque las señales están correlacionadas.
+* Se usa el tipo de cambio bilateral y no un tipo de cambio real efectivo (contra una canasta de socios comerciales), que es lo que normalmente se usa para medir el valor de una moneda. Las limitaciones de la clase 25 sobre las tasas aproximadas, y los costos supuestos de 1, 2 y 5 puntos base, también aplican.
