@@ -1,10 +1,8 @@
 # USD/MXN y fundamentos cuantitativos con Python
 
-Proyecto de aprendizaje en finanzas cuantitativas. Analiza el tipo de cambio USD/MXN con datos públicos de mercado (Yahoo Finance) y practica los fundamentos de probabilidad, estadística, álgebra lineal, cálculo, regresión, series de tiempo, modelos de volatilidad, control de pruebas múltiples, validación hacia adelante, optimización de portafolios y construcción de señales que hay detrás.
+Proyecto de aprendizaje en finanzas cuantitativas. Analiza el tipo de cambio USD/MXN con datos públicos de mercado (Yahoo Finance) y practica los fundamentos de probabilidad, estadística, álgebra lineal, cálculo, regresión, series de tiempo, modelos de volatilidad, control de pruebas múltiples, validación hacia adelante, optimización de portafolios, construcción de señales y riesgo de mercado (VaR) que hay detrás.
 
 Cada clase es un notebook de Python (Google Colab). Este README es un resumen; el detalle de cada bloque (qué aprendí, resultados y limitaciones) está en la carpeta `docs/`.
-
-Temario completo: docs/00_temario.md
 
 ## Cómo está organizado
 
@@ -16,6 +14,7 @@ Temario completo: docs/00_temario.md
 | 4 | 17 a 19 | EWMA y GARCH, pruebas múltiples y validación hacia adelante | [docs/04_volatilidad_y_validacion.md](docs/04_volatilidad_y_validacion.md) |
 | 5 | 20 a 22 | Portafolios de mínima varianza, máximo Sharpe, shrinkage y posiciones largas y cortas con volatilidad objetivo | [docs/05_portafolios_y_optimizacion.md](docs/05_portafolios_y_optimizacion.md) |
 | 6 | 23 a 30 | Señales sistemáticas: momentum, fuga de información, combinación de señales, carry en divisas, gestión de su riesgo, validación hacia adelante de sus reglas, valor (tipo de cambio real), un estudio de valor para USD/MXN con 31 años y el análisis de cuándo falla esa regla | [docs/06_senales_sistematicas_fx.md](docs/06_senales_sistematicas_fx.md) |
+| 7 | 31 en adelante | Riesgo de mercado: VaR histórico, paramétrico y Monte Carlo de una posición de USD/MXN (en curso) | [docs/07_riesgo_de_mercado.md](docs/07_riesgo_de_mercado.md) |
 
 ## Notebooks
 
@@ -51,6 +50,7 @@ Temario completo: docs/00_temario.md
 | 28 | `clase28_valor_tipo_cambio_real.ipynb` | Valor en divisas: tipo de cambio real contra su promedio de 5 años |
 | 29 | `clase29_valor_usdmxn.ipynb` | Valor en USD/MXN con inflación completa: tipo de cambio real, vida media, regresión a 12 meses y regla de valor |
 | 30 | `clase30_cuando_falla_valor.ipynb` | Cuándo falla la regla de valor de USD/MXN: caídas, zona neutral, tamaño por volatilidad, validación hacia adelante y costos |
+| 31 | `clase31_var_usdmxn.ipynb` | VaR y expected shortfall de una posición de 500 mil USD: histórico, paramétrico con EWMA y Monte Carlo con t de Student |
 
 ## Lo más importante que encontré
 
@@ -70,6 +70,7 @@ Temario completo: docs/00_temario.md
 * Una señal de valor (tipo de cambio real contra su promedio de 60 meses: largo dólar si está barato y corto si está caro) no mostró ventaja entre 2022 y 2026: Sharpe de menos 0.27 (t de menos 0.49, p de 0.62, error estándar de 0.49), y en un control con las señales repartidas al azar entre pares el 98% de los repartos tuvo un Sharpe igual o mayor (promedio de 0.54). Solo con precio (sin intereses) el Sharpe es 0.13, porque la señal quedó larga en dólares contra MXN y BRL, que pagan carry negativo. Su correlación con el carry es de menos 0.55: combinados, la volatilidad baja de 4.67% a 2.28% y la caída máxima de menos 7.43% a menos 3.33%, pero el Sharpe baja de 0.94 a 0.47. Solo la inflación de Estados Unidos y la zona euro está completa: para MXN, JPY, GBP, CAD y BRL se prolongó entre 18 y 64 meses, así que el resultado, y en particular el de USD/JPY, es poco confiable.
 * Con inflación completa de México (INPC del INEGI) y Estados Unidos (CPI) de 1995 a 2026, el tipo de cambio real de USD/MXN estaba en octubre de 2026 a menos 2.6% de su promedio de 5 años (más 3.9% en logaritmos, unos 4.0% como porcentaje simple, con el cierre del 30 de noviembre), dentro de lo normal (la mitad central de los meses va de menos 4.9% a más 6.7%). Su vida media es de 2.1 años. La desviación explica poco el cambio de los 12 meses siguientes (pendiente de menos 0.24, t de menos 1.85, R2 de 5.6%) y la relación se debilitó desde 2010 (t de menos 0.96). Cuando el dólar estaba barato, el USD/MXN subió 6.5% en 12 meses y 72% de las veces, contra 55% del total. Una regla de valor (comprar dólares si está barato y venderlos si está caro) tuvo un Sharpe de 0.46 (t de 2.40, p de 0.017, error estándar de 0.19) contra 0.28 de siempre largo dólar y ninguno de 2,000 giros al azar la igualó, pero con 5 ventanas y Bonferroni el p de la ventana de 60 meses es 0.085, y la caída máxima fue de menos 33.9%. Con la inflación completa, la desviación de menos 9.0% de la clase 28 resultó ser un efecto de la inflación prolongada.
 * La regla de valor de USD/MXN (comprar dólares si están baratos y venderlos si están caros) tuvo una caída máxima de menos 33.9% que duró 70 meses (de noviembre de 2014 a octubre de 2020), una segunda de menos 18.8% (julio de 2022 a noviembre de 2024) y una tercera de menos 12.5% que sigue sin recuperarse (desde mayo de 2025). Sus 5 peores meses fueron todos vendiendo dólares justo antes de que el USD/MXN subiera entre 6.4% y 9.1%. Ninguna mejora ayudó: la zona neutral baja el Sharpe de 0.46 a 0.35 (umbral de 2.5%) y 0.23 (5%) con casi la misma caída máxima, y escalar la posición por volatilidad lo baja a 0.39 y empeora la caída a menos 41.0%. Entre 2010 y 2026 la regla base tiene Sharpe de 0.44 (p de 0.074) contra 0.24 de siempre largo dólar, y escoger el umbral cada año con el pasado da 0.39. Los costos casi no importan (Sharpe de 0.463 con 5 puntos base).
+* Para una posición de 500 mil dólares (9.85 millones de pesos de exposición con el USD/MXN en 19.69) y datos diarios de 2000 a 2026, el VaR histórico al 99% a 1 día es de 171 mil pesos si estás largo en dólares y 195 mil si estás corto, y el expected shortfall de 232 mil y 295 mil. A 4 días (96 horas) el VaR al 99% es de 317 mil y 402 mil. La curtosis en exceso es de 10.9 y la asimetría de 0.84, así que el corto pierde más. El VaR normal con volatilidad EWMA (0.79% diaria hoy contra 0.59% de los últimos 2 años) da 181 mil, parecido al histórico, pero su expected shortfall (207 mil) queda por debajo del histórico. En una prueba día por día desde 2005 (5,717 días, 57 excepciones esperadas al 99%), la posición larga tuvo 1.00% de excepciones con el normal, 1.29% con el histórico de 500 días y 0.45% con una t de Student, y la corta 2.22%, 1.22% y 1.57%. Incluir 1995 (crisis del peso) lleva la curtosis a 33, y por eso se excluyó de la muestra principal.
 
 ## Cómo correr los notebooks
 
@@ -77,6 +78,7 @@ Temario completo: docs/00_temario.md
 2. Si usa `arch` (clase 17), agrega `!pip install arch` en la primera celda.
 3. Usa "Reiniciar sesión y ejecutar todo" para evitar celdas fuera de orden.
 4. Los datos se descargan de Yahoo Finance con `yfinance`, así que los números pueden cambiar un poco si Yahoo corrige datos históricos.
+5. Las clases 28 a 31 no descargan datos: piden subir a Colab sus archivos CSV (por ejemplo `usdmxn_diario.csv` en la clase 31).
 
 ## Limitaciones generales
 
@@ -90,10 +92,11 @@ Temario completo: docs/00_temario.md
 * La señal de valor de la clase 28 usa inflación prolongada artificialmente para cinco de seis monedas (de 18 a 64 meses), con lo que sus resultados por par, sobre todo el del yen, no son confiables.
 * El estudio de la clase 29 usa un solo par (USD/MXN) con 25 periodos de 12 meses sin traslape, el carry se aproxima con Cetes a 28 días y T-bill a 3 meses (distintas bases) y no hay costos de operación.
 * En la clase 30 la ventaja de la regla de valor entre 2010 y 2026 no pasa 5% (p de 0.074), las mejoras se probaron con pocos umbrales definidos antes de ver resultados y los costos son supuestos.
+* La clase 31 supone una posición fija de 500 mil dólares sin cobertura ni límites intradía, usa rendimientos diarios de cierre (no de 96 horas reales), sus rendimientos de 4 días se traslapan, el Monte Carlo usa una t simétrica con días independientes y la prueba de excepciones es un adelanto sin prueba estadística formal (clase 33).
 
 ## Próximos pasos
 
-Medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, buscar una forma de cubrir el riesgo de la regla cuando está vendiendo dólares caros y elegir el parámetro de encogimiento con validación hacia adelante.
+Trabajar el expected shortfall y las pruebas de estrés, probar formalmente el VaR (prueba de Kupiec y rachas de excepciones), medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, buscar una forma de cubrir el riesgo de la regla cuando está vendiendo dólares caros y elegir el parámetro de encogimiento con validación hacia adelante.
 
 ## Aviso
 
