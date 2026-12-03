@@ -14,7 +14,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 | 4 | 17 a 19 | EWMA y GARCH, pruebas múltiples y validación hacia adelante | [docs/04_volatilidad_y_validacion.md](docs/04_volatilidad_y_validacion.md) |
 | 5 | 20 a 22 | Portafolios de mínima varianza, máximo Sharpe, shrinkage y posiciones largas y cortas con volatilidad objetivo | [docs/05_portafolios_y_optimizacion.md](docs/05_portafolios_y_optimizacion.md) |
 | 6 | 23 a 30 | Señales sistemáticas: momentum, fuga de información, combinación de señales, carry en divisas, gestión de su riesgo, validación hacia adelante de sus reglas, valor (tipo de cambio real), un estudio de valor para USD/MXN con 31 años y el análisis de cuándo falla esa regla | [docs/06_senales_sistematicas_fx.md](docs/06_senales_sistematicas_fx.md) |
-| 7 | 31 en adelante | Riesgo de mercado: VaR histórico, paramétrico y Monte Carlo de una posición de USD/MXN (en curso) | [docs/07_riesgo_de_mercado.md](docs/07_riesgo_de_mercado.md) |
+| 7 | 31 en adelante | Riesgo de mercado: VaR histórico, paramétrico y Monte Carlo de una posición de USD/MXN, expected shortfall y riesgo de una cartera de dos posiciones (en curso) | [docs/07_riesgo_de_mercado.md](docs/07_riesgo_de_mercado.md) |
 
 ## Notebooks
 
@@ -51,6 +51,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 | 29 | `clase29_valor_usdmxn.ipynb` | Valor en USD/MXN con inflación completa: tipo de cambio real, vida media, regresión a 12 meses y regla de valor |
 | 30 | `clase30_cuando_falla_valor.ipynb` | Cuándo falla la regla de valor de USD/MXN: caídas, zona neutral, tamaño por volatilidad, validación hacia adelante y costos |
 | 31 | `clase31_var_usdmxn.ipynb` | VaR y expected shortfall de una posición de 500 mil USD: histórico, paramétrico con EWMA y Monte Carlo con t de Student |
+| 32 | `clase32_expected_shortfall.ipynb` | Expected shortfall a fondo: subaditividad, ES normal, t e histórico, error de estimación y riesgo de una cartera de USD/MXN y USD/BRL |
 
 ## Lo más importante que encontré
 
@@ -71,6 +72,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 * Con inflación completa de México (INPC del INEGI) y Estados Unidos (CPI) de 1995 a 2026, el tipo de cambio real de USD/MXN estaba en octubre de 2026 a menos 2.6% de su promedio de 5 años (más 3.9% en logaritmos, unos 4.0% como porcentaje simple, con el cierre del 30 de noviembre), dentro de lo normal (la mitad central de los meses va de menos 4.9% a más 6.7%). Su vida media es de 2.1 años. La desviación explica poco el cambio de los 12 meses siguientes (pendiente de menos 0.24, t de menos 1.85, R2 de 5.6%) y la relación se debilitó desde 2010 (t de menos 0.96). Cuando el dólar estaba barato, el USD/MXN subió 6.5% en 12 meses y 72% de las veces, contra 55% del total. Una regla de valor (comprar dólares si está barato y venderlos si está caro) tuvo un Sharpe de 0.46 (t de 2.40, p de 0.017, error estándar de 0.19) contra 0.28 de siempre largo dólar y ninguno de 2,000 giros al azar la igualó, pero con 5 ventanas y Bonferroni el p de la ventana de 60 meses es 0.085, y la caída máxima fue de menos 33.9%. Con la inflación completa, la desviación de menos 9.0% de la clase 28 resultó ser un efecto de la inflación prolongada.
 * La regla de valor de USD/MXN (comprar dólares si están baratos y venderlos si están caros) tuvo una caída máxima de menos 33.9% que duró 70 meses (de noviembre de 2014 a octubre de 2020), una segunda de menos 18.8% (julio de 2022 a noviembre de 2024) y una tercera de menos 12.5% que sigue sin recuperarse (desde mayo de 2025). Sus 5 peores meses fueron todos vendiendo dólares justo antes de que el USD/MXN subiera entre 6.4% y 9.1%. Ninguna mejora ayudó: la zona neutral baja el Sharpe de 0.46 a 0.35 (umbral de 2.5%) y 0.23 (5%) con casi la misma caída máxima, y escalar la posición por volatilidad lo baja a 0.39 y empeora la caída a menos 41.0%. Entre 2010 y 2026 la regla base tiene Sharpe de 0.44 (p de 0.074) contra 0.24 de siempre largo dólar, y escoger el umbral cada año con el pasado da 0.39. Los costos casi no importan (Sharpe de 0.463 con 5 puntos base).
 * Para una posición de 500 mil dólares (9.85 millones de pesos de exposición con el USD/MXN en 19.69) y datos diarios de 2000 a 2026, el VaR histórico al 99% a 1 día es de 171 mil pesos si estás largo en dólares y 195 mil si estás corto, y el expected shortfall de 232 mil y 295 mil. A 4 días (96 horas) el VaR al 99% es de 317 mil y 402 mil. La curtosis en exceso es de 10.9 y la asimetría de 0.84, así que el corto pierde más. El VaR normal con volatilidad EWMA (0.79% diaria hoy contra 0.59% de los últimos 2 años) da 181 mil, parecido al histórico, pero su expected shortfall (207 mil) queda por debajo del histórico. En una prueba día por día desde 2005 (5,717 días, 57 excepciones esperadas al 99%), la posición larga tuvo 1.00% de excepciones con el normal, 1.29% con el histórico de 500 días y 0.45% con una t de Student, y la corta 2.22%, 1.22% y 1.57%. Incluir 1995 (crisis del peso) lleva la curtosis a 33, y por eso se excluyó de la muestra principal.
+* El expected shortfall (ES) promedia la cola y es coherente (el riesgo de una cartera no supera la suma de los riesgos individuales), mientras que el VaR puede romper esa regla: con dos bonos independientes que pierden 100 con probabilidad de 4%, el VaR al 95% de cada uno es 0 y el de la cartera es 100, y el ES pasa de 80 por bono a 103.2 de la cartera (menos que los 160 de la suma). En USD/MXN de 2000 a 2026 (500 mil USD), la razón ES entre VaR al 99% es de 1.15 con una normal, 1.42 con una t de Student (3.74 grados de libertad), 1.35 con el histórico largo y 1.51 con el corto, así que el ES normal (190 mil pesos) subestima el histórico (232 mil largo y 295 mil corto). El ES se estima con más error que el VaR: con un bootstrap el intervalo de 95% del ES al 99% de la posición corta mide 27% de la estimación contra 13% del VaR, y con los últimos 2 años (5 días en la cola) ambos son de 38% o más. En una cartera de 500 mil USD en USD/MXN y 500 mil USD en USD/BRL (2025 a 2026, correlación diaria de 0.48), estar largo en los dos diversifica poco (11% del ES al 95%) y estar largo en uno y corto en el otro diversifica 39%, aunque el 26 de octubre de 2026 (USD/BRL de más 8.4% en un día, sin comprobar con otra fuente) pone 85% del ES de esa cartera.
 
 ## Cómo correr los notebooks
 
@@ -78,7 +80,7 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 2. Si usa `arch` (clase 17), agrega `!pip install arch` en la primera celda.
 3. Usa "Reiniciar sesión y ejecutar todo" para evitar celdas fuera de orden.
 4. Los datos se descargan de Yahoo Finance con `yfinance`, así que los números pueden cambiar un poco si Yahoo corrige datos históricos.
-5. Las clases 28 a 31 no descargan datos: piden subir a Colab sus archivos CSV (por ejemplo `usdmxn_diario.csv` en la clase 31).
+5. Las clases 28 a 32 no descargan datos: piden subir a Colab sus archivos CSV (por ejemplo `usdmxn_diario.csv` en las clases 31 y 32, y `pares_2025_2026.csv` en la 32).
 
 ## Limitaciones generales
 
@@ -93,10 +95,11 @@ Cada clase es un notebook de Python (Google Colab). Este README es un resumen; e
 * El estudio de la clase 29 usa un solo par (USD/MXN) con 25 periodos de 12 meses sin traslape, el carry se aproxima con Cetes a 28 días y T-bill a 3 meses (distintas bases) y no hay costos de operación.
 * En la clase 30 la ventaja de la regla de valor entre 2010 y 2026 no pasa 5% (p de 0.074), las mejoras se probaron con pocos umbrales definidos antes de ver resultados y los costos son supuestos.
 * La clase 31 supone una posición fija de 500 mil dólares sin cobertura ni límites intradía, usa rendimientos diarios de cierre (no de 96 horas reales), sus rendimientos de 4 días se traslapan, el Monte Carlo usa una t simétrica con días independientes y la prueba de excepciones es un adelanto sin prueba estadística formal (clase 33).
+* La clase 32 mide la cartera de dos posiciones solo con 492 días (de 2025 a 2026) y al 95%, el bootstrap supone días independientes (el intervalo real es más ancho), las pérdidas se miden en dólares con una aproximación y el día de más 8.4% del USD/BRL (26 de octubre de 2026) no se comprobó con otra fuente.
 
 ## Próximos pasos
 
-Trabajar el expected shortfall y las pruebas de estrés, probar formalmente el VaR (prueba de Kupiec y rachas de excepciones), medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, buscar una forma de cubrir el riesgo de la regla cuando está vendiendo dólares caros y elegir el parámetro de encogimiento con validación hacia adelante.
+Hacer pruebas de estrés, probar formalmente el VaR (prueba de Kupiec y rachas de excepciones), medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, buscar una forma de cubrir el riesgo de la regla cuando está vendiendo dólares caros y elegir el parámetro de encogimiento con validación hacia adelante.
 
 ## Aviso
 
