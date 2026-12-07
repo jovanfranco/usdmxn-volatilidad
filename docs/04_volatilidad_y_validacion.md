@@ -1,4 +1,4 @@
-# Bloque 4: Volatilidad y validación (clases 17 a 19)
+# Bloque 4: Volatilidad y validación (clases 17 a 19 y 34)
 
 [Volver al README](../README.md)
 
@@ -126,3 +126,127 @@ En ninguna de las dos configuraciones la elegida superó al promedio de las 30. 
 * En la clase 17, los ejemplos a mano usan parámetros inventados. Los parámetros reales vienen de una sola partición de 70% y 30%, y el 30% de prueba es un solo periodo con su propio nivel de volatilidad, por lo que GARCH sobreestimó el riesgo ahí porque su nivel de largo plazo viene de una época más agitada. La diferencia de QLIKE entre GARCH y EWMA es pequeña y no se probó su significancia (por ejemplo con una prueba de Diebold Mariano). La comparación entre GARCH y GJR muestra solo un valor aproximado y una sola partición. El GJR de la muestra completa mezcla datos de entrenamiento y de prueba, y su asimetría es sensible a pocos días extremos, de los cuales los diez mayores (de 2.4% a 4.3% en valor absoluto) no parecen errores de datos pero no se contrastaron con otra fuente. El pronóstico regresa al nivel de largo plazo por construcción y no anticipa cambios de régimen. La distribución t y la especificación GARCH(1,1) son supuestos, y no se probaron otras (EGARCH, más rezagos). Los modelos de volatilidad no dicen nada sobre la dirección del precio.
 * En la clase 18, los p valores de ejemplo son inventados y las correcciones suponen pruebas más o menos independientes, algo que no se cumple en 30 cruces de promedios que comparten información, así que Bonferroni y Holm son más estrictas de lo necesario y el número efectivo de pruebas es menor que 30. La familia de 30 combinaciones la elegí yo de forma arbitraria, y el número real de variantes probadas a lo largo del proyecto (incluidas las de la clase 5) es mayor, lo que haría la corrección más estricta. La prueba t supone rendimientos independientes, algo que la volatilidad en rachas no cumple del todo. Hay una sola partición de 70% y 30%, el periodo de prueba es corto (unos 1.6 años) y el error estándar del Sharpe ahí es grande (del orden de 0.8), así que el Sharpe fuera de muestra de la ganadora (0.51) no se distingue estadísticamente de cero. Que 25 de 30 estrategias salgan positivas fuera de muestra no es evidencia de ventaja, porque las estrategias están muy correlacionadas y un mismo tramo del mercado las afecta a todas a la vez. El Sharpe es simple, sin tasa libre de riesgo, y el costo de 1 punto base es un supuesto. Los resultados son descriptivos y no una estrategia lista para operar.
 * En la clase 19, los ejemplos a mano usan números inventados. Se usa la misma familia de 30 cruces, el mismo mercado y el mismo periodo de datos de la clase 18, que ya se había revisado, así que no es una validación con datos nuevos y la familia no se eligió antes de ver esos datos. Los dos tamaños de ventana (504 con 63 y 756 con 126) los elegí yo y no son los únicos posibles, y los periodos de prueba que cubren son distintos, así que sus resultados no se comparan uno a uno. La segunda configuración tiene solo 4 pliegues y aporta poca información. Con ventanas de entrenamiento de 2 a 3 años el error estándar del Sharpe es grande, así que la selección es ruidosa. La eficiencia hacia adelante y sus valores de referencia son una regla de dedo y no un criterio estadístico. No se aplicó purga ni embargo, que sería necesario si las señales usaran rendimientos a varios días. El Sharpe es simple, sin tasa libre de riesgo, y el costo de 1 punto base es un supuesto. Los resultados son descriptivos y no una estrategia lista para operar.
+
+## Clase 34: EGARCH y comparación de modelos de volatilidad en USD/MXN
+
+### Qué hace
+
+* Ajusta tres modelos de volatilidad con t de Student al rendimiento diario del peso (el USD/MXN con signo cambiado, en %) de 2000 al 4 de diciembre de 2026 (7,024 días): GARCH(1,1), GJR(1,1) y EGARCH(1,1). Con el peso en signo positivo, γ negativo en EGARCH y γ positivo en GJR significan que las caídas del peso (el dólar sube) elevan más la volatilidad.
+* Compara los modelos dentro de muestra (log verosimilitud, AIC, BIC, persistencia, vida media y una prueba de razón de verosimilitud GARCH contra GJR), con la curva de impacto de noticias (σ de mañana contra el choque de hoy, con σ de hoy de 0.80%) y con diagnósticos de residuos (Ljung Box de z al cuadrado y sesgo de signo de Engle y Ng).
+* Hace una prueba fuera de muestra desde enero de 2010 (4,416 días): cada 63 días hábiles re estima los tres modelos con los datos hasta el día anterior y calcula la σ de cada día con la información del día anterior. Compara contra EWMA (λ de 0.94) y una ventana móvil de 250 días con QLIKE, error cuadrático medio de la varianza y la prueba de Diebold y Mariano con errores HAC de 10 rezagos.
+* Mide el sesgo de los pronósticos (varianza realizada entre pronosticada) después de caídas fuertes y alzas fuertes del peso (más de 1.5%).
+* Puente con la clase 33: prueba el VaR al 99% a 1 día (normal y simulación histórica filtrada de 500 días) con la σ de cada uno de los cuatro modelos, en posición larga y corta, con Kupiec, independencia de Christoffersen y cobertura condicional.
+* Pronostica la σ de mañana y la de los próximos 4 días hábiles (96 horas) con cada modelo (EGARCH por simulación de 50,000 trayectorias con semilla fija) y la traduce a VaR normal al 99% en pesos para 500,000 USD.
+
+### Contenido
+
+* `clase34_egarch_comparacion_volatilidad.ipynb`: usa `arch`, `statsmodels`, `scipy`, `numpy`, `pandas` y `matplotlib`, con el archivo `usdmxn_diario.csv` de las clases 31 a 33. Ejemplo a mano de la fórmula del EGARCH (ω de menos 0.02, α de 0.18, γ de menos 0.08, β de 0.97, σ de hoy de 1%): con el peso cayendo 2% la σ de mañana es 1.195% y con el peso subiendo 2% es 1.018%. Incluye dos ejercicios, uno guiado (EGARCH con distribución normal) y uno por cuenta propia (re estimar cada 21 días).
+
+### Qué aprendí
+
+* El peso tiene asimetría de menos 0.84 y curtosis en exceso de 10.85 (peor día de menos 8.77% el 9 de octubre de 2008 y mejor día de 6.54% el 13 de octubre de 2008). La desviación diaria es 0.725%.
+* La asimetría de la volatilidad es grande: GJR mejora la log verosimilitud de GARCH en 27 puntos con un parámetro extra (LR de 54, valor p de 2e-13). El estadístico t de γ es 5.3 en GJR y menos 8.0 en EGARCH. Por AIC y BIC el orden es EGARCH, GJR y GARCH (AIC de 12,893.3, 12,911.9 y 12,964.0).
+* La persistencia depende del modelo: la vida media de un choque es de 51 días en GARCH, 32 en GJR y 26 en EGARCH. Los grados de libertad de la t son 7.4, 7.6 y 7.7, más altos que los 3.74 de la clase 31 (donde la t se ajustó a los rendimientos sin modelar la volatilidad).
+* Con σ de hoy de 0.80%, un peso a menos 3% lleva la σ de mañana a 1.38% en GJR, 1.22% en EGARCH y 1.25% en GARCH. Un peso a más 3% la lleva a 1.00%, 0.90% y 1.24%. La curva de GARCH es simétrica. La σ que calcula cada fórmula coincide con la de `arch` (diferencia máxima de 1e-16).
+* Los residuos no quedan perfectos: el sesgo de signo (coeficiente de z al cuadrado contra una caída del peso ayer) es 0.227 en GARCH (t de 4.9), 0.167 en GJR (t de 3.5) y 0.141 en EGARCH (t de 2.9). El Ljung Box de z al cuadrado con 10 rezagos da p de 0.023 (GARCH), 0.244 (GJR) y 0.023 (EGARCH).
+* Fuera de muestra, los tres modelos GARCH le ganan a EWMA: QLIKE de 0.2394 (EGARCH), 0.2461 (GJR) y 0.2510 (GARCH) contra 0.2704 de EWMA y 0.4378 de la ventana de 250 días. Las diferencias contra EWMA son significativas (p de 0.0005 EGARCH, 0.0007 GARCH y 0.0080 GJR; con Bonferroni de 3 comparaciones, 0.0015, 0.0021 y 0.024). EWMA le gana a la ventana de 250 días (diferencia de 0.167, t de 4.7).
+* Entre los tres modelos GARCH no hay una diferencia clara: EGARCH contra GJR p de 0.079, EGARCH contra GARCH p de 0.126 y GJR contra GARCH p de 0.513. EGARCH queda primero en las dos mitades de la muestra (QLIKE de 0.251 en 2010 a 2019 y 0.222 en 2020 a 2026), y GJR y GARCH alternan el segundo lugar.
+* En los días normales los modelos GARCH están calibrados (razón de varianza realizada entre pronosticada de 0.99 a 1.01). Después de una caída fuerte del peso (134 días) las razones son 1.02 (GARCH), 0.89 (GJR), 1.03 (EGARCH), 1.13 (EWMA) y 2.25 (ventana de 250 días). Después de un alza fuerte del peso (91 días, repartidos entre 16 años) todos subestiman: 1.42, 1.53, 1.71, 1.52 y 2.91.
+* Un mejor modelo de volatilidad no arregla un VaR con la distribución equivocada. El VaR normal al 99% en corto falla con los cuatro modelos (1.95% a 2.13% de los días contra 1% esperado, p de Kupiec menor a 0.001), mientras que en largo pasa con los cuatro (0.79% a 0.97%). La simulación histórica filtrada pasa todas las pruebas con los cuatro (1.05% a 1.28% de fallas, p de Kupiec desde 0.095, independencia desde 0.255).
+* Hoy (último dato 4 de diciembre de 2026, USD/MXN en 19.7725), la σ de mañana es 0.74% en GARCH, 0.82% en GJR, 0.85% en EGARCH y 0.77% en EWMA. A 4 días la σ acumulada va de 1.48% (GARCH) a 1.70% (EGARCH), y el VaR normal al 99% de 500,000 USD (9,886,250 pesos de exposición) va de 341 mil a 390 mil pesos. Con los datos al 30 de noviembre el de EWMA era 361,340, igual al de la clase 31, y ahora es 352,643.
+
+### Conclusión
+
+La volatilidad de USD/MXN es asimétrica, y los modelos que lo permiten (GJR y EGARCH) ajustan mejor dentro de muestra. Fuera de muestra la familia GARCH le gana a EWMA, pero entre GARCH, GJR y EGARCH la ventaja es de centésimas de QLIKE y no se distingue del ruido. Para una mesa, el modelo de σ importa menos que la forma de la cola del VaR: el VaR normal falla con cualquiera, y la simulación filtrada pasa con cualquiera. La elección del modelo mueve el VaR normal de 4 días en unos 49 mil pesos (de 341 mil a 390 mil), así que conviene mostrar el rango.
+
+### Resultados
+
+Ajuste con toda la muestra (2000 a 2026, t de Student):
+
+| Modelo | Log verosimilitud | AIC | BIC | Persistencia | Vida media (días) | Grados de libertad |
+|---|---|---|---|---|---|---|
+| GARCH | menos 6,477.0 | 12,964.0 | 12,998.3 | 0.9866 | 51.4 | 7.40 |
+| GJR | menos 6,449.9 | 12,911.9 | 12,953.0 | 0.9788 | 32.3 | 7.61 |
+| EGARCH | menos 6,440.6 | 12,893.3 | 12,934.4 | 0.9739 | 26.3 | 7.73 |
+
+Parámetros (estadístico t entre paréntesis):
+
+| Parámetro | GARCH | GJR | EGARCH |
+|---|---|---|---|
+| mu | 0.0186 (3.0) | 0.0095 (1.5) | 0.0069 (1.1) |
+| omega | 0.0084 (3.6) | 0.0095 (3.5) | menos 0.0215 (menos 3.8) |
+| alpha | 0.1078 (6.7) | 0.0477 (3.9) | 0.1845 (7.8) |
+| gamma | no aplica | 0.0995 (5.3) | menos 0.0797 (menos 8.0) |
+| beta | 0.8788 (46.7) | 0.8813 (42.1) | 0.9739 (167.8) |
+| nu | 7.40 (12.0) | 7.61 (11.5) | 7.73 (11.3) |
+
+σ de mañana (%) con σ de hoy de 0.80% según el movimiento del peso hoy (negativo = el dólar sube):
+
+| Movimiento del peso | GARCH | GJR | EGARCH |
+|---|---|---|---|
+| menos 3% | 1.246 | 1.381 | 1.215 |
+| menos 2% | 1.005 | 1.081 | 1.030 |
+| menos 1% | 0.826 | 0.851 | 0.873 |
+| 0% | 0.756 | 0.757 | 0.740 |
+| más 1% | 0.821 | 0.788 | 0.789 |
+| más 2% | 0.997 | 0.873 | 0.843 |
+| más 3% | 1.236 | 1.000 | 0.900 |
+
+Pronósticos fuera de muestra, 4,416 días de 2010 a 2026 (71 re estimaciones):
+
+| Modelo | QLIKE | Error cuadrático medio de la varianza | QLIKE 2010 a 2019 | QLIKE 2020 a 2026 |
+|---|---|---|---|---|
+| EGARCH | 0.2394 | 2.208 | 0.2512 | 0.2223 |
+| GJR | 0.2461 | 2.259 | 0.2601 | 0.2260 |
+| GARCH | 0.2510 | 2.244 | 0.2595 | 0.2387 |
+| EWMA | 0.2704 | 2.275 | 0.2690 | 0.2724 |
+| Ventana 250 | 0.4378 | 2.425 | 0.4283 | 0.4517 |
+
+Prueba de Diebold y Mariano (negativo = el primero pronostica mejor):
+
+| A | B | QLIKE(A) menos QLIKE(B) | t (HAC) | Valor p |
+|---|---|---|---|---|
+| GARCH | EWMA | menos 0.0194 | menos 3.38 | 0.0007 |
+| GJR | EWMA | menos 0.0243 | menos 2.65 | 0.0080 |
+| EGARCH | EWMA | menos 0.0310 | menos 3.48 | 0.0005 |
+| EWMA | Ventana 250 | menos 0.1674 | menos 4.69 | menor a 0.0001 |
+| GJR | GARCH | menos 0.0049 | menos 0.65 | 0.513 |
+| EGARCH | GARCH | menos 0.0116 | menos 1.53 | 0.126 |
+| EGARCH | GJR | menos 0.0067 | menos 1.76 | 0.079 |
+
+Razón entre varianza realizada y pronosticada (1.00 es ideal):
+
+| Modelo | Tras caída fuerte del peso (134 días) | Tras alza fuerte del peso (91 días) | Resto de los días |
+|---|---|---|---|
+| GARCH | 1.02 | 1.42 | 0.99 |
+| GJR | 0.89 | 1.53 | 0.99 |
+| EGARCH | 1.03 | 1.71 | 1.01 |
+| EWMA | 1.13 | 1.52 | 0.96 |
+| Ventana 250 | 2.25 | 2.91 | 0.88 |
+
+VaR al 99% a 1 día con la σ de cada modelo (porcentaje de días con falla; normal evaluado desde 2010 con 4,416 días y 44.2 fallas esperadas, simulación filtrada desde 2012 con 3,916 días y 39.2 esperadas):
+
+| σ | Normal largo | Normal corto | Filtrada largo | Filtrada corto |
+|---|---|---|---|---|
+| EWMA | 0.97% pasa | 2.13% falla | 1.28% pasa | 1.12% pasa |
+| GARCH | 0.91% pasa | 1.99% falla | 1.15% pasa | 1.05% pasa |
+| GJR | 0.79% pasa | 2.13% falla | 1.28% pasa | 1.07% pasa |
+| EGARCH | 0.84% pasa | 1.95% falla | 1.25% pasa | 1.15% pasa |
+
+Pronóstico de hoy (4 de diciembre de 2026), posición de 500,000 USD (9,886,250 pesos):
+
+| Modelo | σ de mañana | σ de 4 días | VaR normal 99% a 1 día (pesos) | VaR normal 99% a 4 días (pesos) |
+|---|---|---|---|---|
+| GARCH | 0.740% | 1.482% | 170,209 | 340,900 |
+| GJR | 0.822% | 1.635% | 188,996 | 375,973 |
+| EGARCH | 0.854% | 1.697% | 196,350 | 390,219 |
+| EWMA | 0.767% | 1.533% | 176,322 | 352,643 |
+
+### Limitaciones
+
+* Una sola serie (USD/MXN) con datos diarios de cierre. Los parámetros se re estiman cada 63 días y con otro intervalo los números cambian un poco.
+* La varianza real se aproxima con el rendimiento al cuadrado, que es muy ruidoso. Con volatilidad realizada de datos intradía las diferencias entre modelos se verían más claras.
+* Las 7 comparaciones de Diebold y Mariano no están corregidas por pruebas múltiples, salvo las 3 contra EWMA.
+* El resultado de que todos subestiman después de alzas fuertes del peso se basa en 91 días, y la explicación (rebotes dentro de periodos agitados) es una hipótesis, no una conclusión.
+* La simulación filtrada usa ventana de 500 días y nivel de 99% únicamente. El VaR normal de la tabla es solo un ejemplo para pasar la σ a pesos.
+* Los cierres del 1 al 4 de diciembre de 2026 vienen de una sola descarga y no se verificaron con otra fuente. Se quitó del archivo una fila de domingo (29 de noviembre de 2026) que la descarga nueva no trae.
