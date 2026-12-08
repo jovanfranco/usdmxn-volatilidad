@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16 y 35)
 
 [Volver al README](../README.md)
 
@@ -83,3 +83,111 @@ Los ocho días con mayor valor absoluto del segundo componente son el 5 de agost
 * En la clase 14, el ejemplo de tres puntos es inventado y su inferencia tiene un solo grado de libertad. La regresión con datos reales es de una sola variable, supone una relación lineal y estable en el tiempo, y no se corrigió por cambios de régimen. Los errores estándar robustos corrigen en parte la volatilidad en rachas, pero no resuelven todos los problemas de los supuestos. Los resultados numéricos de la regresión de USD/MXN contra USD/JPY todavía no se incluyen en este README. La pendiente mide qué tanto se mueven juntos los dos pares y no causalidad.
 * En la clase 15, los ejemplos de ridge y lasso usan tres puntos inventados y una penalización escrita de forma sencilla, y `scikit-learn` escala la penalización de otra manera, así que sus números no coinciden con los del ejemplo a mano. La regresión múltiple con datos reales usa cinco pares de divisas elegidos por conveniencia, sin pruebas formales de variables omitidas ni de estabilidad de las pendientes. La división de 70% y 30% es una sola partición, sin validación en varios periodos, y la elección de la penalización con pocos pliegues temporales es ruidosa. Los resultados numéricos con datos reales todavía no se incluyen en este README.
 * En la clase 16, los ejemplos de ACF, PACF, MA, AIC y el rango a 10 días usan datos o parámetros inventados para ilustrar el método. La banda de significancia, la prueba de Ljung Box y la prueba de Dickey Fuller suponen condiciones que los rendimientos con colas gordas y volatilidad en rachas no cumplen del todo, así que sus resultados son aproximados. La comparación de modelos ARMA con p y q de 0 a 2 es una búsqueda entre nueve modelos y elegir el mejor introduce sesgo de selección, y la prueba hacia adelante del AR(1) usa una sola partición de 70% y 30%. Los resultados numéricos con datos reales todavía no se incluyen en este README.
+
+Clase 35: VAR y causalidad de Granger entre USD/MXN, USD/BRL, DXY y oro
+Qué hace
+Arma una base diaria de cuatro series (USD/MXN, USD/BRL, índice dólar DXY y oro XAU/USD, más EUR/USD para un ejercicio) del 2 de enero de 2025 al 20 de noviembre de 2026, solo con los días en que existen las cinco (489 cierres, 488 rendimientos logarítmicos en %). El DXY y el oro terminan el 20 de noviembre aunque el USD/MXN llegue al 4 de diciembre.
+Explica un VAR(1) con un ejemplo a mano de dos variables (matriz de coeficientes, pronóstico a uno y dos pasos, estabilidad por valores propios).
+Muestra por qué se usan rendimientos: ADF en niveles y en rendimientos, Granger en niveles y una simulación de 2,000 pares de caminatas aleatorias independientes.
+Elige rezagos con AIC, BIC y HQIC, ajusta el VAR(1) y revisa estabilidad, autocorrelación de residuos (Portmanteau con 10 rezagos) y R² de cada ecuación.
+Hace las 12 pruebas de Granger entre las cuatro series, cada una condicionada en las otras dos variables, con error clásico y robusto (HC3), y corrige con Holm.
+Mide el movimiento del mismo día (correlación de residuos) y calcula funciones de impulso respuesta y descomposición de varianza con Cholesky en dos órdenes distintos.
+Simula el tamaño de la prueba (3,000 pares con normales y con GARCH t de 4 grados de libertad) y su poder (2,000 simulaciones con b de 0.05 a 0.20).
+Hace una prueba fuera de muestra desde el 22 de diciembre de 2025 (238 días): re estima el VAR(1) cada día con los datos anteriores y compara contra pronosticar cero, la media y un AR(1), con RMSE, Diebold y Mariano (HAC de 5 rezagos), acierto de signo y R² fuera de muestra.
+Revisa robustez: sin el 26 de octubre de 2026, con 2 y 5 rezagos y con rendimientos semanales en los 5 puntos de partida posibles.
+Repite Granger sobre la volatilidad (log de |rendimiento| más 0.01) y calcula el pronóstico del VAR para el día siguiente al último dato.
+Contenido
+clase35_var_causalidad_granger.ipynb: usa statsmodels, scipy, numpy, pandas y matplotlib (no necesita instalar nada en Colab), con el archivo mercado_diario_2025_2026.csv (columnas fecha, usdmxn, usdbrl, dxy, eurusd, xauusd). Ejemplo a mano de un VAR(1) con coeficientes inventados (A de hoy igual a 0.30 por A de ayer más 0.40 por B de ayer, y B de hoy igual a 0.10 por A de ayer más 0.20 por B de ayer): con A de ayer en más 1% y B en menos 2% el pronóstico es A de menos 0.50% y B de menos 0.30%. Incluye dos ejercicios, uno guiado (cambiar DXY por EUR/USD) y uno por cuenta propia (plantar una señal con rezago y ver si la prueba la detecta).
+Qué aprendí
+Los rendimientos diarios no tienen casi estructura temporal entre mercados. El VAR(1) es estable (mayor módulo de los valores propios de 0.188), sus residuos no muestran autocorrelación (Portmanteau, p de 0.187) y el R² de cada ecuación es de 1.4% (USD/MXN), 3.3% (USD/BRL), 1.5% (DXY) y 1.2% (oro). AIC elige 1 rezago y BIC y HQIC eligen 0.
+Nada ayuda a pronosticar el USD/MXN del día siguiente: los valores p hacia USD/MXN son 0.192 (DXY), 0.504 (oro) y 0.784 (USD/BRL). Dos de las 12 pruebas pasan 5% sin corregir (USD/MXN hacia DXY, p de 0.023, y USD/MXN hacia oro, p de 0.027; robustos 0.110 y 0.029), y con Holm quedan en 0.277 y 0.297. Por azar se esperaban 0.6 de 12.
+Los dos aciertos tienen el sentido contrario a la historia de que el dólar global manda, y una posible explicación (cierres de distintas fuentes no sincronizados) no se pudo comprobar con estos datos. Con EUR/USD en lugar de DXY los dos aciertos cambian de pares (EUR/USD hacia USD/BRL, p de 0.027, y USD/MXN hacia oro, p de 0.037), y USD/MXN hacia EUR/USD da 0.071.
+En niveles la prueba de Granger se equivoca: el DXY "ayuda" a pronosticar el USD/MXN con p de 0.043, y con caminatas aleatorias independientes rechaza 17.1% de las veces contra 5% nominal. La ADF no rechaza raíz unitaria en niveles (p de 0.086 a 0.346) y sí en rendimientos.
+La relación entre mercados es del mismo día: la correlación de los residuos del VAR con USD/MXN es de 0.49 (USD/BRL), 0.40 (DXY) y menos 0.36 (oro). Con Cholesky, un choque de una desviación estándar del DXY mueve al USD/MXN 0.235% ese mismo día si el DXY va primero, y a 10 días la varianza del USD/MXN se explica 69.5% por sí mismo, 15.9% por el DXY y 14.5% por USD/BRL; con USD/MXN primero el efecto del mismo día es cero por construcción y se explica 99.6% por sí mismo. El orden es un supuesto, no un resultado.
+El tamaño de la prueba con un rezago y 488 días es correcto: rechaza 4.8% (clásico) y 4.6% (HC3) con normales independientes, y 5.2% y 4.7% con GARCH t de 4 grados de libertad. El poder es bajo para efectos chicos: con Y(hoy) igual a b por X(ayer), la prueba detecta b de 0.05 (R² de 0.2%) el 22.0% de las veces, b de 0.10 (1%) el 60.6%, b de 0.15 (2.2%) el 87.4% y b de 0.20 (3.8%) el 96.5%. "No encontré nada" no equivale a "no hay nada" para efectos de R² menor a 1%.
+Fuera de muestra el VAR no le gana a pronosticar cero: RMSE de 0.5988 contra 0.5909 (cero), 0.5939 (media) y 0.5952 (AR(1)). Diebold y Mariano del VAR contra cero da t de 1.05 (p de 0.292), contra la media p de 0.456 y contra AR(1) p de 0.309. Acierta el signo 119 de 238 días (50.0%, p binomial de 1.00) y su R² fuera de muestra contra la media es menos 1.7%. De la pérdida acumulada contra cero (2.23 en error cuadrático), 2.11 se acumuló entre septiembre y noviembre de 2026.
+La robustez es mala para los pocos resultados que parecían algo. Sin el 26 de octubre de 2026 las conclusiones son iguales (USD/BRL hacia USD/MXN p de 0.701, DXY 0.170, oro 0.589). Con 2 rezagos aparece DXY hacia USD/MXN con p de 0.040, que con 5 rezagos pasa a 0.156. En semanal, USD/BRL hacia USD/MXN da p de 0.010 si se empieza a contar en el primer día, y 0.107, 0.260, 0.035 y 0.093 con los otros cuatro puntos de partida.
+En volatilidad (log de |rendimiento| más 0.01) pasan 5% sin corregir dos de 12 pruebas (USD/MXN hacia DXY, p de 0.011, y USD/MXN hacia USD/BRL, p de 0.030) y con Holm el menor p queda en 0.127. La autocorrelación de |rendimiento| del USD/MXN en los primeros 5 rezagos es de 0.174, 0.202, 0.245, 0.148 y 0.144.
+Con el último dato de las cuatro series (20 de noviembre de 2026, USD/MXN con más 0.405% y oro con menos 2.743%) el VAR pronostica un USD/MXN de menos 0.108% al día siguiente, 0.18 desviaciones del error (0.587%), lo que implicaría 57.3% de probabilidad de que baje, contra 50.0% de acierto de signo fuera de muestra.
+Conclusión
+
+Entre USD/MXN, USD/BRL, DXY y oro, en 2025 y 2026 los rendimientos del día anterior casi no ayudan a pronosticar los del día siguiente, y lo que parecía ayudar (USD/MXN hacia DXY y oro) no sobrevive la corrección por pruebas múltiples ni cambios chicos de especificación. La relación entre estos mercados ocurre el mismo día, y repartirla con Cholesky depende del orden elegido. Para la mesa, un VAR de rendimientos diarios no sirve para pronosticar el USD/MXN (no le gana a cero fuera de muestra), y la parte pronosticable de la volatilidad es la propia memoria del USD/MXN, que ya capturan GARCH y EGARCH. Con 488 días solo se descartan efectos de R² de 1% a 2% o más.
+
+Resultados
+
+Criterios de información del VAR (menor es mejor, 487 a 488 observaciones; el mínimo de cada columna con asterisco):
+
+Rezagos	AIC	BIC	HQIC
+0	menos 2.995	menos 2.960*	menos 2.981*
+1	menos 3.033*	menos 2.859	menos 2.965
+2	menos 3.013	menos 2.700	menos 2.890
+3	menos 2.975	menos 2.523	menos 2.797
+
+Coeficientes del VAR(1) (fila = variable explicada, columna = rezago de la variable que explica):
+
+Explicada	USD/MXN	USD/BRL	DXY	Oro	R²
+USD/MXN	menos 0.123	0.010	0.099	0.013	1.4%
+USD/BRL	0.029	menos 0.195	0.171	menos 0.006	3.3%
+DXY	0.085	0.003	menos 0.059	menos 0.004	1.5%
+Oro	menos 0.320	0.038	0.243	menos 0.003	1.2%
+
+Granger, valor p clásico (fila = explicada, columna = la que ayuda):
+
+Explicada	USD/MXN	USD/BRL	DXY	Oro
+USD/MXN	no aplica	0.784	0.192	0.504
+USD/BRL	0.715	no aplica	0.117	0.826
+DXY	0.023	0.901	no aplica	0.767
+Oro	0.027	0.689	0.227	no aplica
+
+Valor p robusto (HC3) de las mismas pruebas: USD/MXN explicada 0.792 (USD/BRL), 0.340 (DXY), 0.529 (oro); USD/BRL explicada 0.710, 0.256, 0.844; DXY explicada 0.110 (USD/MXN), 0.911 (USD/BRL), 0.763 (oro); oro explicada 0.029 (USD/MXN), 0.602 (USD/BRL), 0.281 (DXY). Con Holm sobre las 12 pruebas clásicas: USD/MXN hacia DXY 0.277, USD/MXN hacia oro 0.297 y el resto 1.000.
+
+Impulso respuesta y descomposición de varianza del USD/MXN según el orden de Cholesky:
+
+Orden	Respuesta de USD/MXN a un choque de 1 desv. est. del DXY (días 0, 1, 2)	Varianza de USD/MXN a 10 días explicada por sí mismo, DXY, USD/BRL, oro
+DXY, USD/BRL, USD/MXN, oro	0.235%, 0.005%, 0.000%	69.5%, 15.9%, 14.5%, 0.1%
+USD/MXN, USD/BRL, DXY, oro	0.000%, 0.031%, menos 0.004%	99.6%, 0.3%, 0.0%, 0.1%
+
+Tamaño y poder de la prueba de Granger (un rezago, 488 días):
+
+Caso	Clásica	Robusta (HC3)
+Tamaño, normales independientes (3,000)	4.8%	4.6%
+Tamaño, GARCH t independientes (3,000)	5.2%	4.7%
+Poder con b de 0.05 (R² de 0.2%, 2,000)	22.0%	no calculado
+Poder con b de 0.10 (R² de 1.0%)	60.6%	no calculado
+Poder con b de 0.15 (R² de 2.2%)	87.4%	no calculado
+Poder con b de 0.20 (R² de 3.8%)	96.5%	no calculado
+
+Fuera de muestra, 238 días del 22 de diciembre de 2025 al 20 de noviembre de 2026:
+
+Pronóstico	RMSE	Diebold y Mariano del VAR contra este (t, valor p)
+Cero	0.5909	1.05, 0.292
+Media histórica	0.5939	0.75, 0.456
+AR(1)	0.5952	1.02, 0.309
+VAR(1)	0.5988	no aplica
+
+Robustez (valor p):
+
+Revisión	USD/MXN hacia DXY	USD/MXN hacia oro	DXY hacia USD/MXN
+Base (1 rezago)	0.023	0.027	0.192
+Sin el 26 de octubre de 2026	0.012	0.045	0.170
+2 rezagos	0.070	0.067	0.040
+5 rezagos	0.049	0.080	0.156
+
+Rendimientos semanales, USD/BRL hacia USD/MXN según el punto de partida (97 semanas, 96 en el último): 0.010, 0.107, 0.260, 0.035 y 0.093.
+
+Granger sobre log de |rendimiento| más 0.01, valor p (fila = explicada, columna = la que ayuda):
+
+Explicada	USD/MXN	USD/BRL	DXY	Oro
+USD/MXN	no aplica	0.972	0.303	0.146
+USD/BRL	0.030	no aplica	0.549	0.068
+DXY	0.011	0.625	no aplica	0.394
+Oro	0.322	0.968	0.187	no aplica
+Limitaciones
+Solo 488 días de 2025 a 2026, una sola etapa de mercado. No dice nada sobre lo que pasaría en una crisis.
+Los cierres de cada serie vienen de descargas distintas y no son del mismo instante. Una relación con un día de retraso puede ser solo falta de sincronía.
+Granger mide capacidad de pronóstico lineal y no causalidad económica. Una relación no lineal o que solo aparezca en ciertos regímenes no se vería.
+Solo las 12 pruebas principales tienen corrección de Holm. Las pruebas de volatilidad, de otros rezagos, la semanal y las variantes con EUR/USD no están corregidas, y entre todas las que se corrieron en la clase se esperan varios falsos positivos.
+El orden de Cholesky es un supuesto. Con dos órdenes distintos la conclusión cambia, y no se probaron los demás.
+El poder se simuló con una sola forma de efecto (un rezago, X y ruido independientes con GARCH t), y con otra estructura sería distinto.
+El día de más 8.4% del USD/BRL (26 de octubre de 2026) no se comprobó con otra fuente. El WTI no se usó porque su descarga solo tiene 25 días.
+El pronóstico del VAR para el día siguiente es con el último dato común de las cuatro series (20 de noviembre de 2026) y no representa el mercado de hoy.
