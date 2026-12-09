@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16 y 35)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 y 36)
 
 [Volver al README](../README.md)
 
@@ -191,3 +191,88 @@ El orden de Cholesky es un supuesto. Con dos órdenes distintos la conclusión c
 El poder se simuló con una sola forma de efecto (un rezago, X y ruido independientes con GARCH t), y con otra estructura sería distinto.
 El día de más 8.4% del USD/BRL (26 de octubre de 2026) no se comprobó con otra fuente. El WTI no se usó porque su descarga solo tiene 25 días.
 El pronóstico del VAR para el día siguiente es con el último dato común de las cuatro series (20 de noviembre de 2026) y no representa el mercado de hoy.
+
+Clase 36: Cointegración, VECM y estrategias de pares
+Qué hace
+Explica cointegración con un ejemplo a mano (modelo de corrección de error con alfa de menos 0.25, brecha de 3, vida media de 2.41 periodos) y una simulación de 500 periodos que compara una pareja con correa contra dos caminatas independientes.
+Prueba si el peso está atado a los precios de México y Estados Unidos (paridad del poder adquisitivo, PPP) con 382 meses (enero de 1995 a octubre de 2026, de usdmxn_mensual.csv): ADF y KPSS de cada serie y del logaritmo del tipo de cambio real, Engle Granger, Johansen (prueba de la traza, 2 rezagos elegidos por BIC y HQIC) y un VECM de rango 1.
+Repite las pruebas empezando en 1995, 1999, 2001, 2005 y 2010, con la restricción de la PPP (ADF y KPSS del tipo de cambio real).
+Prueba las 10 parejas entre USD/MXN, USD/BRL, DXY, EUR/USD y oro con 489 cierres diarios (2 de enero de 2025 al 20 de noviembre de 2026), con Engle Granger y corrección de Holm.
+Simula el tamaño de la prueba (1,000 pares de caminatas independientes con 489 y con 382 datos, Engle Granger bien hecha contra ADF normal sobre los residuos) y su poder (1,000 simulaciones por caso, brecha AR(1) con desviación de 2.5).
+Estudia a fondo el par USD/MXN con USD/BRL: relación de largo plazo, brecha, vida media, prueba por mitades y brecha fuera de muestra con la relación de los primeros 250 días.
+Corre una estrategia de pares (beta de 120 días, z de 60 días, entra con |z| mayor a 2, sale con |z| menor a 0.5, 5 puntos base por pata, posición al día siguiente) y la compara contra 200 corridas de un mundo sin cointegración y 200 de un mundo con cointegración estable.
+Contenido
+clase36_cointegracion_vecm_pares.ipynb: usa statsmodels, scipy, numpy, pandas y matplotlib (no hay que instalar nada en Colab) con usdmxn_mensual.csv (clases 29 y 30) y mercado_diario_2025_2026.csv (clase 35); no hay archivos nuevos. Incluye dos ejercicios: uno guiado (Johansen desde 2001 con 1, 2, 3, 4 y 6 rezagos) y uno por cuenta propia (9 combinaciones de umbral y ventana de la estrategia, con la advertencia de corregir por pruebas múltiples).
+Qué aprendí
+Correlación de niveles no es cointegración. En la simulación, dos caminatas independientes dan correlación de niveles de 0.46 y la pareja con correa 0.99, pero lo que decide es si la brecha es estacionaria. En los datos, DXY con EUR/USD tiene correlación de niveles de menos 0.98 y no está cointegrado (p de 0.351), y USD/MXN con oro tiene menos 0.91 (p de 0.401).
+ln USD/MXN, ln INPC y ln CPI de Estados Unidos tienen raíz unitaria en niveles (ADF p de 0.434, 0.718 y 0.991). El ln del tipo de cambio real es un caso dudoso: ADF p de 0.026 (parece estacionario) y KPSS de 1.10 contra 0.46 crítico (parece no estacionario). Su AR(1) tiene coeficiente 0.973 (vida media de 25 meses).
+La inflación anual promedio fue de 24.1% en México de 1995 a 1998 (2.2% en Estados Unidos) y de 4.7% de 1999 a 2025 (2.5%), y esa diferencia pesa en los resultados.
+Con 382 meses, Engle Granger no encuentra cointegración (estadístico de menos 2.78, crítico al 5% de menos 3.76, p de 0.341) y Johansen sí (traza de 83.4 contra 29.8 para r igual a 0, y 6.9 contra 15.5 para r menor o igual a 1, así que rango 1). El vector de cointegración es (1, menos 3.46, 4.92), no el (1, menos 1, 1) de la PPP. Las velocidades de ajuste son 0.0128 (peso), 0.0056 (INPC) y 0.0018 (CPI), y el ajuste neto (beta por alfa) es más 0.0026 por mes: la desviación de esa relación se amplifica un poco en lugar de corregirse, y el único que corrige es el INPC.
+La conclusión depende de la muestra. La traza de Johansen (2 rezagos) cae de 83.4 (desde 1995) a 38.4 (1999), 28.5 (2001), 25.7 (2005) y 25.6 (2010), contra un crítico de 29.8, así que desde 2001 deja de rechazar. Pero con la muestra desde 2001 el resultado cambia con los rezagos: traza de 41.7 con 1 rezago, 28.5 con 2, 31.7 con 3, 29.2 con 4 y 22.7 con 6. Engle Granger rechaza desde 1999 (p de 0.005 a 0.038) con un vector parecido al de la muestra completa (beta de INPC entre menos 3.4 y menos 3.6, y de CPI entre 4.9 y 5.2).
+La restricción de la PPP (ln TCR estacionario) no se sostiene en ningún subperiodo desde 1999: ADF p de 0.28 a 0.35 y KPSS de 0.83 a 1.89 (todos arriba de 0.46). Es consistente con el uso de un promedio móvil de 5 años en las clases 29 y 30, y no de un ancla fija.
+En 2025 y 2026, de 10 parejas solo USD/MXN con USD/BRL está cointegrada (p de 0.005, con Holm 0.047), y las demás tienen p de 0.351 o más.
+Por simulación, Engle Granger bien hecha rechaza 4.9% con caminatas independientes (con 489 y con 382 datos), y correr ADF normal sobre los residuos rechaza 14.0% y 15.1%. El poder con una correa de vida media de 16 días (phi de 0.958) es 70.8% con 489 datos y 21.9% con 244; con vida media de 69 días (phi de 0.99) es 7.7% con 489 datos; con 382 datos y phi de 0.975 (la velocidad del tipo de cambio real) es 20.2%, y con phi de 0.99 es 8.3%. Con otra semilla, el poder con 489 datos y phi de 0.958 salió alrededor de 66%.
+El par USD/MXN con USD/BRL: beta de 0.998, R² de 0.81, estadístico de Engle Granger de menos 4.12 (p de 0.0047), brecha con desviación de 2.52 y vida media de 16 días. Por mitades: p de 0.139 y 0.252, beta de 1.048 y 0.455, vida media de 7 y 24 días. Con la relación de los primeros 250 días, la brecha tiene media de 0.00 y desviación de 1.71 dentro de muestra, y media de menos 0.95, desviación de 3.11 y máximo en valor absoluto de 9.33 fuera de muestra (el máximo fue el 23 de octubre de 2026, con 9.33).
+El 26 de octubre de 2026 el USD/BRL subió más de 8% (el cierre de la base fue 5.4154 y Reuters reporta 5.4066, con alza de 8.36%) tras la victoria de Lula en la segunda vuelta de Brasil del 25 de octubre. Es un evento real y no un error de datos (se comprobó con Reuters, Trading Economics y otras fuentes). El real se había fortalecido antes, tras la primera vuelta del 4 de octubre.
+La estrategia de pares perdió: Sharpe bruto de menos 1.52 y neto de menos 1.62, con resultado neto de menos 14.1% del nocional de una pata, en 5 operaciones y 172 días con posición. Solo la primera ganó (más 1.4%). En el mundo simulado sin cointegración, el Sharpe neto tiene media de 0.05 y un rango del 5% al 95% de menos 1.31 a 1.42, y el observado queda por debajo de 1.5% de las corridas. En el mundo con cointegración estable la media es de 0.99 y el rango de menos 0.16 a 2.06, y el observado queda por debajo de 0.0%. El resultado es incompatible con una cointegración estable.
+Conclusión
+
+La PPP no es un ancla estable para el peso en estos datos: la cointegración que aparece con los 382 meses viene de la etapa de 1995 a 1998, el vector estimado no es el de la PPP, el peso no corrige hacia él y el tipo de cambio real no es claramente estacionario en ningún periodo desde 1999. Con 382 meses solo se detectaría una correa lenta 1 de cada 5 veces, así que no se puede afirmar que no exista, pero tampoco apoyarse en ella. En 2025 y 2026, USD/MXN con USD/BRL pasó la prueba de cointegración (Holm de 0.047), pero la relación no fue estable, y una estrategia de pares perdió con un resultado incompatible con una correa estable. Para la mesa: una brecha "histórica" entre dos emergentes puede romperse con un evento de un solo país, y un backtest de 5 operaciones no demuestra nada por sí solo.
+
+Resultados
+
+Johansen del peso con los precios, 2 rezagos (muestra completa):
+
+Hipótesis	Traza	Crítico al 95%	Decisión
+rango menor o igual a 0	83.4	29.8	rechaza
+rango menor o igual a 1	6.9	15.5	no rechaza
+rango menor o igual a 2	0.2	3.8	no rechaza
+
+Subperiodos (2 rezagos):
+
+Desde	Meses	Traza (r = 0)	Crítico	p de Engle Granger	p de ADF del TCR	KPSS del TCR	Beta INPC	Beta CPI	Vida media del TCR (meses)
+1995	382	83.4	29.8	0.341	0.026	1.10	menos 3.46	4.92	25
+1999	334	38.4	29.8	0.005	0.349	1.87	menos 3.51	5.03	37
+2001	310	28.5	29.8	0.009	0.281	1.89	menos 3.47	4.96	34
+2005	262	25.7	29.8	0.014	0.313	1.39	menos 3.39	4.90	28
+2010	202	25.6	29.8	0.038	0.320	0.83	menos 3.60	5.18	25
+
+Engle Granger de las 10 parejas diarias (2025 y 2026):
+
+Pareja (primera = explicada)	p	Holm	Correlación de niveles
+USD/MXN y USD/BRL	0.005	0.047	más 0.90
+DXY y EUR/USD	0.351	1.000	menos 0.98
+USD/BRL y oro	0.373	1.000	menos 0.84
+USD/MXN y oro	0.401	1.000	menos 0.91
+EUR/USD y oro	0.424	1.000	más 0.73
+DXY y oro	0.467	1.000	menos 0.62
+USD/BRL y EUR/USD	0.647	1.000	menos 0.67
+USD/BRL y DXY	0.708	1.000	más 0.56
+USD/MXN y EUR/USD	0.818	1.000	menos 0.77
+USD/MXN y DXY	0.828	1.000	más 0.65
+
+Tamaño y poder de Engle Granger (al 5%):
+
+Caso	Resultado
+Tamaño, caminatas independientes, 489 datos (1,000 simulaciones): Engle Granger / ADF normal sobre residuos	4.9% / 14.0%
+Tamaño, 382 datos: Engle Granger / ADF normal sobre residuos	4.9% / 15.1%
+Poder, 489 datos, phi de 0.958 (vida media de 16)	70.8%
+Poder, 244 datos, phi de 0.958	21.9%
+Poder, 489 datos, phi de 0.99 (vida media de 69)	7.7%
+Poder, 382 datos, phi de 0.975 (vida media de 27)	20.2%
+Poder, 382 datos, phi de 0.99	8.3%
+
+Operaciones de la estrategia de pares (posición 1 = largo USD/MXN y corto USD/BRL; resultado neto antes del costo de salida):
+
+Entrada	Salida	Posición	Días	Resultado neto
+10 de julio de 2025	30 de julio de 2025	más 1	15	más 1.4%
+8 de diciembre de 2025	19 de febrero de 2026	más 1	52	menos 5.4%
+6 de marzo de 2026	6 de mayo de 2026	menos 1	44	menos 2.1%
+5 de agosto de 2026	14 de septiembre de 2026	más 1	29	menos 1.0%
+25 de septiembre de 2026	9 de noviembre de 2026	menos 1	32	menos 6.6%
+Limitaciones
+Con el tipo de cambio real solo hay 382 meses y el poder para una correa lenta es bajo (20.2%): "no encontré cointegración" no es "no existe".
+Los índices de precios son de toda la economía y no de bienes comerciables, el CPI de Estados Unidos de octubre de 2025 está interpolado, y Johansen depende de los rezagos (BIC y HQIC dicen 2, AIC dice 12).
+El par USD/MXN con USD/BRL se estudia con 489 días y una estrategia de 5 operaciones, así que el backtest es ilustrativo. Los costos son un supuesto (5 puntos base por pata) y no hay financiamiento ni diferencial de tasas.
+Los mundos simulados son dos casos puntuales (caminatas independientes con la volatilidad y correlación diaria observadas, y una brecha AR(1) estable con phi de 0.958 y desviación de 2.5); la realidad puede estar entre los dos. Las simulaciones de poder (1,000 por caso) y del backtest (200 por mundo) tienen error de muestreo.
+Las 10 pruebas de parejas están corregidas con Holm, pero las revisiones por mitades, por subperiodos y por rezagos no, y no se probaron otros umbrales ni ventanas de la estrategia.
