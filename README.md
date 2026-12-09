@@ -115,7 +115,7 @@ se comprobó después con Reuters y Trading Economics: fue la reacción a la seg
 
 ## Próximos pasos
 
-Probar el VaR a 4 días y con otros niveles, comparar los modelos de volatilidad con volatilidad realizada de datos intradía, medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, buscar una forma de cubrir el riesgo de la regla cuando está vendiendo dólares caros y elegir el parámetro de encogimiento con validación hacia adelante y repetir el VAR con cierres a la misma hora y una muestra más larga.
+Probar el VaR a 4 días y con otros niveles, comparar los modelos de volatilidad con volatilidad realizada de datos intradía, medir el carry con puntos forward reales, usar el tipo de cambio real efectivo (contra una canasta), repetir el estudio de valor en un panel de monedas emergentes con inflación completa, buscar una forma de cubrir el riesgo de la regla cuando está vendiendo dólares caros y elegir el parámetro de encogimiento con validación hacia adelante y repetir el VAR con cierres a la misma hora y una muestra más larga, y probar los pares con financiamiento y diferencial de tasas.
 
 
 ## Aviso
