@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 y 36)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 37)
 
 [Volver al README](../README.md)
 
@@ -276,3 +276,74 @@ Los índices de precios son de toda la economía y no de bienes comerciables, el
 El par USD/MXN con USD/BRL se estudia con 489 días y una estrategia de 5 operaciones, así que el backtest es ilustrativo. Los costos son un supuesto (5 puntos base por pata) y no hay financiamiento ni diferencial de tasas.
 Los mundos simulados son dos casos puntuales (caminatas independientes con la volatilidad y correlación diaria observadas, y una brecha AR(1) estable con phi de 0.958 y desviación de 2.5); la realidad puede estar entre los dos. Las simulaciones de poder (1,000 por caso) y del backtest (200 por mundo) tienen error de muestreo.
 Las 10 pruebas de parejas están corregidas con Holm, pero las revisiones por mitades, por subperiodos y por rezagos no, y no se probaron otros umbrales ni ventanas de la estrategia.
+
+Clase 37: HMM para regímenes (calma y estrés en el USD/MXN)
+Qué hace
+Explica un modelo oculto de Markov (HMM) con un ejemplo a mano: dos estados (calma con 0.5% de desviación diaria y tormenta con 1.5%), probabilidad de seguir en el mismo estado de 0.98 y 0.90 (duraciones de 50 y 10 días) y probabilidad de largo plazo de tormenta de 16.7%. Filtra 5 días de rendimientos y muestra que un solo día de menos 1.8% sube la probabilidad de tormenta de 7.9% a 90.0%.
+Ajusta un HMM gaussiano de 2 estados (media y varianza propias, MarkovRegression de statsmodels) a 7,024 rendimientos logarítmicos diarios del USD/MXN (3 de enero de 2000 al 4 de diciembre de 2026, de usdmxn_diario.csv) y describe los estados: volatilidad, duración, matriz de transición, probabilidad de largo plazo, sesgo, curtosis y porcentaje de días de estrés por año.
+Compara 1, 2 y 3 estados con AIC y BIC.
+Simula 100 mundos de 3,000 días con rendimientos independientes de una t de Student de 4 grados (colas gordas, sin regímenes) y les ajusta un HMM de 2 estados, para ver si inventa regímenes y cuánto duran.
+Pronostica la varianza de mañana fuera de muestra, con reajuste anual de 2010 a 2026 usando solo datos anteriores al 1 de enero de cada año, y la compara contra la varianza constante de la muestra previa, una ventana de 20 días y el EWMA de 0.94 (métrica QLIKE). Repite el cálculo con la trampa (probabilidad filtrada y suavizada del mismo día) y mide cuánto se adelanta la suavizada a la filtrada.
+Prueba una regla de riesgo para una posición larga de USD/MXN: reducir a la mitad cuando la probabilidad de estrés de mañana pasa de 0.3, 0.5 o 0.7, contra no hacer nada y contra volatilidad objetivo de 8% con EWMA, con costo de 1 punto base por unidad de exposición cambiada y bootstrap por bloques de 20 días (1,000 repeticiones) para la diferencia de Sharpe.
+Muestra la probabilidad de estrés de los últimos 14 días hábiles y la de mañana.
+Contenido
+clase37_hmm_regimenes.ipynb: usa statsmodels, scipy, numpy, pandas y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv (de clases anteriores); no hay archivos nuevos. Incluye dos ejercicios: uno guiado (el mismo modelo en 2000 a 2012 y en 2013 a 2026, para ver si los regímenes son estables) y uno por cuenta propia (9 reglas de riesgo, 3 umbrales por 3 recortes, con la advertencia de corregir por pruebas múltiples). Tarda unos 2 minutos en correr completo (la simulación de regímenes falsos son unos 50 segundos).
+Qué aprendí
+Un HMM separa el USD/MXN en calma (volatilidad de 7.4% anualizada, duración de 40.8 días, probabilidad de 0.9755 de seguir) y estrés (18.4%, 2.5 veces la de calma, duración de 15.3 días, probabilidad de 0.9345 de seguir). La probabilidad de largo plazo del estrés es de 27.2%, y 25.8% de los días tienen probabilidad suavizada de estrés mayor a 0.5.
+El estrés coincide con la historia: 64% de los días de 2009, 70% de 2016 y 65% de 2020, y 0% en 2005 y 2007 (29% en 2026). En estrés el dólar tiende a subir (rendimiento medio de más 0.127% al día contra menos 0.030% en calma, y 54.8% de días al alza contra 45.7%), con sesgo de 0.45.
+Explica una parte de las colas gordas y no todas: la curtosis en exceso es de 10.85 en total, 0.15 dentro de la calma y 3.90 dentro del estrés.
+Con 3 estados el BIC baja de 13,533.9 a 13,504.1, pero el tercer estado dura 1.08 días y tiene media de más 0.872% con la misma volatilidad que la calma: es un comodín para saltos al alza de un día, no un régimen.
+El BIC prefiere 2 estados en 100% de las 100 simulaciones sin regímenes (solo colas gordas). Lo que delata el invento es la persistencia: el estado de estrés falso dura una mediana de 1.2 días (percentil 90 de 1.3) y el real 15.3 días. La razón de volatilidades es parecida (2.69 contra 2.51).
+El filtro sube de golpe y baja despacio: el 18 de noviembre de 2026 la probabilidad de estrés pasó de 0.04 a 1.00 tras un día de más 2.36%, y bajó a 0.88, 0.66, 0.94, 0.95, 0.88, 0.67, 0.43 y 0.23 el 1 de diciembre. Al 4 de diciembre es de 0.21, y la probabilidad de que mañana sea un día de estrés es de 21.5% (la de largo plazo es de 27.2%), con una volatilidad implícita de 10.7% anualizada.
+Los regímenes no son estables: de 2000 a 2012 la calma dura 101.8 días y el estrés tiene 21.8% de volatilidad (20.5 días); de 2013 a 2026 la calma dura 24.8 días y el estrés tiene 16.9% (13.8 días).
+Conclusión
+
+Un HMM describe bien los periodos de calma y estrés del USD/MXN, pero no es mejor que un EWMA para pronosticar la volatilidad ni mejora el Sharpe de una regla de riesgo de forma demostrable. Antes de creer en un régimen hay que revisar su persistencia contra un mundo sin regímenes con colas gordas, y nunca se debe usar la probabilidad suavizada ni la filtrada del mismo día para evaluar o operar, porque ya vieron el dato que supuestamente pronostican.
+
+Resultados
+
+HMM de 2 estados, 7,024 días:
+
+Estado	Media diaria	Volatilidad anualizada	Duración (días)	Probabilidad de largo plazo
+Calma	menos 0.027%	7.4%	40.8	72.8%
+Estrés	más 0.112%	18.4%	15.3	27.2%
+
+Número de estados:
+
+Estados	AIC	BIC
+1	15,419.3	15,433.0
+2	13,492.7	13,533.9
+3	13,421.8	13,504.1
+
+Pronóstico de la varianza de mañana, 2010 a 2026 (QLIKE, menor es mejor):
+
+Modelo	QLIKE	Varianza prevista / realizada	Años en que gana (de 17)
+Constante (muestra previa)	0.4549	0.887	1
+Ventana de 20 días	0.3193	0.999	0
+EWMA 0.94	0.2704	0.999	10
+HMM de 2 estados	0.2935	1.075	6
+HMM con trampa, filtrada del mismo día	0.0012		
+HMM con trampa, suavizada del mismo día	0.0468		
+
+Posición larga de USD/MXN, 2010 a 2026, solo rendimiento de precio, con costos:
+
+Regla	Rendimiento anual	Volatilidad	Sharpe	Peor caída	Diferencia de Sharpe (IC 95%)
+Sin régimen	2.37%	12.0%	0.20	menos 35.6%	
+HMM, mitad si P mayor a 0.3	2.37%	9.1%	0.26	menos 20.3%	más 0.06 [menos 0.08, más 0.22]
+HMM, mitad si P mayor a 0.5	1.65%	9.5%	0.17	menos 22.4%	menos 0.02 [menos 0.16, más 0.12]
+HMM, mitad si P mayor a 0.7	1.36%	10.0%	0.14	menos 25.8%	menos 0.06 [menos 0.20, más 0.07]
+EWMA, volatilidad objetivo de 8%	2.26%	8.1%	0.28	menos 19.4%	más 0.08 [menos 0.03, más 0.20]
+
+Simulación de 100 mundos sin regímenes (t de 4 grados, 3,000 días):
+
+Medida	Mundos sin regímenes	USD/MXN real
+El BIC prefiere 2 estados	100%	sí
+Duración del estado de estrés	mediana de 1.2 días (percentil 90: 1.3)	15.3 días
+Razón de volatilidades estrés/calma	mediana de 2.69	2.51
+Limitaciones
+El HMM es gaussiano con 2 estados y solo dos "velocidades" de volatilidad; la curtosis dentro del estrés sigue siendo de 3.90. Un HMM con t de Student o más estados podría ajustar mejor, pero ya vimos que más estados no siempre son regímenes.
+La estimación por máxima verosimilitud puede caer en máximos locales y los estados cambian de etiqueta (aquí se ordenan por volatilidad); los resultados con otro punto inicial podrían variar un poco.
+Los parámetros no son estables en el tiempo (ejercicio 1) y cada reajuste anual da un modelo distinto; no se probó un reajuste más frecuente.
+La prueba de la regla de riesgo usa solo el rendimiento de precio de una posición larga, sin carry ni financiamiento, con un costo supuesto de 1 punto base, y sin corregir por haber probado 3 umbrales (los intervalos cruzan el cero en todos los casos). Como en estrés el dólar tiende a subir, la asimetría haría distinto el resultado para una posición corta.
+La simulación de regímenes falsos es un solo caso puntual (t de 4 grados, independiente, 3,000 días, 100 simulaciones); con otros grados de libertad o con volatilidad que cambia lentamente (GARCH), los resultados serían distintos.
+El pronóstico de la varianza se evaluó con QLIKE y años calendario; con otras métricas o con horizontes más largos el orden entre el HMM y el EWMA podría cambiar.
