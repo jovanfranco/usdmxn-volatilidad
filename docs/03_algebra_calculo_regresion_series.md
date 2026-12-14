@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 37)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 38)
 
 [Volver al README](../README.md)
 
@@ -347,3 +347,116 @@ Los parámetros no son estables en el tiempo (ejercicio 1) y cada reajuste anual
 La prueba de la regla de riesgo usa solo el rendimiento de precio de una posición larga, sin carry ni financiamiento, con un costo supuesto de 1 punto base, y sin corregir por haber probado 3 umbrales (los intervalos cruzan el cero en todos los casos). Como en estrés el dólar tiende a subir, la asimetría haría distinto el resultado para una posición corta.
 La simulación de regímenes falsos es un solo caso puntual (t de 4 grados, independiente, 3,000 días, 100 simulaciones); con otros grados de libertad o con volatilidad que cambia lentamente (GARCH), los resultados serían distintos.
 El pronóstico de la varianza se evaluó con QLIKE y años calendario; con otras métricas o con horizontes más largos el orden entre el HMM y el EWMA podría cambiar.
+
+Clase 38: Filtro de Kalman (nivel oculto y beta que cambia)
+Qué hace
+Explica el filtro de Kalman con un ejemplo a mano: nivel oculto del USD/MXN que empieza en 19.50 con incertidumbre de 0.04, choque de nivel de 0.01 y ruido del cierre de 0.04. En el día 1 (cierre de 19.60) la ganancia es 0.5556, el nivel filtrado 19.5556 y la incertidumbre baja de 0.05 a 0.0222. Repite el cálculo 5 días y muestra que la ganancia baja de 0.556 a 0.393.
+Calcula la ganancia de estado estable para varias razones Q / R (de 0.095 con Q / R de 0.01 a 0.972 con 34) y comprueba que el Kalman en estado estable es un EWMA con lambda igual a 1 menos la ganancia (diferencia máxima de 0 después del día 100).
+Ajusta un modelo de nivel local al logaritmo del USD/MXN (7,025 cierres, de diciembre de 1999 al 4 de diciembre de 2026, de usdmxn_diario.csv) con UnobservedComponents, revisa la autocorrelación de orden 1 que implica y pronostica el cierre de mañana fuera de muestra (2010 a 2026, reajuste cada 1 de enero) contra la caminata aleatoria, con Diebold y Mariano con errores HAC.
+Explica con 2 días a mano un Kalman con beta que cambia (rendimiento del USD/MXN contra el del USD/BRL, beta de 0.33, Q de 0.003, R de 0.20) y lo aplica a 488 rendimientos diarios de 2025 y 2026 (mercado_diario_2025_2026.csv), estimando Q y R solo con los primeros 250 días.
+Prueba con razón de verosimilitud si la beta es fija, y compara la cobertura fuera de muestra (varianza del rendimiento cubierto, días 251 a 488) de un Kalman con MCO con todo el pasado y MCO de 120 días, con Diebold y Mariano. Incluye tres trampas: MCO con toda la muestra, beta Kalman suavizada y beta Kalman filtrada del mismo día.
+Repite la comparación con otros cortes de calibración (150, 250 y 350 días), otros mercados (DXY y oro), otras ventanas de MCO (60, 120 y 250 días), la Q multiplicada por 0.01 a 100 y con y sin el 26 de octubre de 2026 (USD/BRL de más 8.4% en un día).
+Muestra la beta de hoy con su intervalo y lo que implicaría para una posición de 500 mil dólares.
+Contenido
+clase38_kalman.ipynb: usa statsmodels, scipy, numpy, pandas y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv y mercado_diario_2025_2026.csv (de clases anteriores); no hay archivos nuevos. Incluye dos ejercicios: uno guiado (la cobertura con el DXY en lugar del USD/BRL) y uno por cuenta propia (un Kalman en niveles con alfa y beta cambiantes para los pares de la clase 36, y revisar si el spread revierte). Corre completo en unos 15 segundos.
+Qué aprendí
+El filtro de Kalman es un promedio ponderado entre lo que se creía y lo que se ve, donde la ganancia K es cuánta confianza se tiene en el dato frente a la estimación. En estado estable es un EWMA.
+Bajo el cierre del USD/MXN casi no hay ruido que quitar: R de 0.0145 (desviación de 0.121%, unos 2.4 centavos) contra un movimiento diario del nivel de 0.705%, Q / R de 34.2 y ganancia estable de 0.972. La autocorrelación de orden 1 que implica el modelo (menos 0.0277) casi coincide con la observada (menos 0.0270).
+El Kalman no pronostica mejor que la caminata aleatoria: error cuadrático medio de 0.5691 contra 0.5686 en 4,416 días (razón de 1.0009, Diebold y Mariano con p de 0.70).
+La beta del USD/MXN contra el USD/BRL sí cambia: la filtrada va de 0.10 (marzo de 2025) a 0.05 (diciembre de 2025) y 0.68 (septiembre de 2026), y varía entre menos 0.07 y 0.92. MCO da 0.439 en la primera mitad y 0.262 en la segunda (0.331 con todo), y la razón de verosimilitud rechaza la beta fija (81.4, p de 9e-20).
+Seguir la beta con un Kalman no se distingue de una ventana de 120 días: varianza cubierta de 0.2736 (cobertura efectiva de 21.5%) contra 0.2820 (19.1%) y 0.3112 de MCO con todo el pasado (10.7%), contra 0.3485 sin cobertura; Diebold y Mariano da p de 0.86 contra la ventana y 0.62 contra MCO con todo el pasado.
+Las trampas casi duplican la cobertura aparente: beta suavizada 44.7% (varianza de 0.1926) y beta filtrada del mismo día 48.0% (0.1812) contra 21.5% sin trampa.
+El resultado depende del corte y de un solo día. Con calibración de 350 días el Kalman pierde contra la ventana en USD/BRL (0.3608 contra 0.3483) y en DXY (0.2754 contra 0.2739). Sin el 26 de octubre de 2026 el orden se invierte: MCO con todo el pasado 0.2397, ventana de 120 días 0.2484 y Kalman 0.2670. Ese día la desviación de la beta Kalman pasó de 0.171 a 0.052 y la beta de 0.093 a menos 0.050.
+Q importa por órdenes de magnitud: la varianza cubierta es de 0.2759, 0.2711 y 0.2736 con 0.1, 0.3 y 1 veces la Q estimada, pero 0.4110 con 100 veces, peor que no cubrir.
+Con el oro la Q estimada es 0 (la beta es fija y el Kalman es igual a MCO). Con el DXY la Q es 0.00074 (cuatro veces menor que la del USD/BRL) y la cobertura efectiva de 25.3%.
+El Kalman en niveles con alfa libre no deja nada que revierta: q de alfa de 0.189 (brinca 0.43% al día), autocorrelación de orden 1 del spread de más 0.006 y 8 operaciones con Sharpe de 0.84 y error estándar de alrededor de 1.0.
+Conclusión
+
+El filtro de Kalman sirve para seguir un estado que no se ve (una beta, un nivel) y para saber cuánta incertidumbre se tiene, pero no crea ventaja por sí solo. Sobre el precio del USD/MXN no pronostica mejor que la caminata aleatoria, y sobre la beta contra el USD/BRL empata con una regresión de ventana móvil, con un resultado que depende de un día. Se debe usar siempre la beta predicha (la que se conocía antes del día) y nunca la suavizada ni la filtrada del mismo día.
+
+Resultados
+
+Nivel local del USD/MXN, 2000 a 2026:
+
+Medida	Valor
+Ruido del cierre R (varianza, en %²)	0.0145 (desviación de 0.121%, unos 2.4 centavos)
+Choque del nivel Q (varianza, en %²)	0.4966 (desviación de 0.705% al día)
+Q / R	34.2
+Ganancia estable K	0.9723 (EWMA con lambda de 0.028)
+Autocorrelación de orden 1, teórica y observada	menos 0.0277 y menos 0.0270
+
+Ganancia de estado estable según la razón Q / R:
+
+Q / R	K estable	Lambda del EWMA (1 menos K)	Memoria aproximada (días)
+0.01	0.0951	0.9049	10.5
+0.1	0.2702	0.7298	3.7
+1	0.6180	0.3820	1.6
+10	0.9161	0.0839	1.1
+34	0.9722	0.0278	1.0
+
+Pronóstico del cierre de mañana, 4,416 días de 2010 a 2026 (error cuadrático medio, menor es mejor):
+
+Modelo	Error cuadrático medio
+Caminata aleatoria (cierre de ayer)	0.5686
+Kalman de nivel local	0.5691
+
+Cobertura del USD/MXN con USD/BRL, días 251 a 488 de 2025 y 2026:
+
+Beta usada	Varianza cubierta	Cobertura efectiva
+Sin cobertura	0.3485	0.0%
+MCO con todo el pasado	0.3112	10.7%
+MCO de 120 días	0.2820	19.1%
+Kalman, beta predicha	0.2736	21.5%
+Trampa: MCO con toda la muestra	0.2888	17.1%
+Trampa: Kalman suavizada	0.1926	44.7%
+Trampa: Kalman filtrada del mismo día	0.1812	48.0%
+
+Varianza cubierta fuera de muestra según el corte de calibración:
+
+Contra	Calibración (días)	Sin cobertura	MCO con todo el pasado	MCO de 120 días	Kalman	Q estimada
+USD/BRL	150	0.2853	0.2516	0.2283	0.2222	0.00296
+USD/BRL	250	0.3485	0.3112	0.2820	0.2736	0.00316
+USD/BRL	350	0.3232	0.4064	0.3483	0.3608	0.00397
+DXY	150	0.2853	0.2279	0.2187	0.2154	0.00079
+DXY	250	0.3485	0.2777	0.2650	0.2604	0.00074
+DXY	350	0.3232	0.2739	0.2739	0.2754	0.00483
+Oro	150	0.2853	0.2332	0.2329	0.2332	0
+Oro	250	0.3485	0.2792	0.2790	0.2792	0
+Oro	350	0.3232	0.2629	0.2624	0.2626	0
+
+Con y sin el 26 de octubre de 2026 (USD/BRL, calibración de 250 días):
+
+Beta usada	Varianza cubierta con el día	Sin el día
+Sin cobertura	0.3485	0.3487
+MCO con todo el pasado	0.3112	0.2397
+MCO de 120 días	0.2820	0.2484
+Kalman, beta predicha	0.2736	0.2670
+
+Sensibilidad a Q (USD/BRL, calibración de 250 días) y a la ventana de MCO:
+
+Cambio	Varianza cubierta
+Q por 0.01	0.2938
+Q por 0.1	0.2759
+Q por 0.3	0.2711
+Q por 1 (la estimada)	0.2736
+Q por 3	0.2892
+Q por 10	0.3184
+Q por 100	0.4110
+MCO de 60 días	0.2823
+MCO de 120 días	0.2820
+MCO de 250 días	0.3030
+
+Beta de hoy (20 de noviembre de 2026, último dato del archivo):
+
+Beta	Valor	Dólares de USD/BRL a vender por 500 mil USD largos en USD/MXN
+Kalman (intervalo de 95%: 0.20 a 0.80)	0.50	251 mil
+MCO de 120 días	0.14	69 mil
+MCO con toda la muestra	0.33	165 mil
+Limitaciones
+La cobertura se evalúa con 238 días fuera de muestra (de 2025 y 2026), una sola etapa de mercado, y los cierres de USD/MXN y USD/BRL no son del mismo instante. La diferencia entre el Kalman y la ventana de 120 días no es significativa (p de 0.86), y todo el ranking cambia sin el 26 de octubre de 2026 (día de más 8.4% del USD/BRL, que se comprobó antes con Reuters y Trading Economics).
+Q y R se estiman con los primeros 250 días y se congelan; no se reestiman mientras corre el filtro, y los cortes de 150 y 350 días dan resultados distintos (con 350 el Kalman pierde contra la ventana).
+Es un modelo de caminata aleatoria para la beta, con ruido constante. No modela que el ruido crezca en días de estrés (clase 37), y las estimaciones por máxima verosimilitud dependen del punto de partida (se usan tres).
+La prueba de razón de verosimilitud de beta fija usa toda la muestra y es solo descriptiva; la corrección de mitad de chi cuadrada supone una Q en la frontera, y la beta de un cierre contra otro puede reflejar falta de sincronía.
+La cobertura mide solo la varianza del rendimiento cubierto (rendimientos de precio, sin carry ni costos), con una posición larga; no se probó una cobertura con varios mercados a la vez ni con rebalanceo restringido.
+El ejemplo del nivel local usa solo el USD/MXN y el ruido que encuentra mezcla varias fuentes (diferencia entre compra y venta, hora del cierre, errores de captura), por lo que no se puede leer como el costo de operar.
+El Kalman en niveles del ejercicio 2 deja libre la alfa y por eso no revierte; no se probó con alfa fija ni con otras Q, ni se compara de forma completa contra la estrategia de la clase 36.
