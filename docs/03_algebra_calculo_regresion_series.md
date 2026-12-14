@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 38)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 39)
 
 [Volver al README](../README.md)
 
@@ -460,3 +460,97 @@ La prueba de razón de verosimilitud de beta fija usa toda la muestra y es solo 
 La cobertura mide solo la varianza del rendimiento cubierto (rendimientos de precio, sin carry ni costos), con una posición larga; no se probó una cobertura con varios mercados a la vez ni con rebalanceo restringido.
 El ejemplo del nivel local usa solo el USD/MXN y el ruido que encuentra mezcla varias fuentes (diferencia entre compra y venta, hora del cierre, errores de captura), por lo que no se puede leer como el costo de operar.
 El Kalman en niveles del ejercicio 2 deja libre la alfa y por eso no revierte; no se probó con alfa fija ni con otras Q, ni se compara de forma completa contra la estrategia de la clase 36.
+
+Clase 39: Backtesting por eventos (la Fed y el USD/MXN)
+Qué hace
+Explica un estudio de eventos con un ejemplo a mano: los 5 eventos más recientes de la Fed del archivo (29 de abril, 17 de junio, 29 de julio, 16 de septiembre y 28 de octubre de 2026), con el rendimiento de cada día medido en sigmas (z igual al rendimiento entre la volatilidad EWMA conocida antes de ese día). El cálculo de la sigma del 28 de octubre (v_hoy igual a 0.94 por 0.4574 más 0.06 por 0.3178, igual a 0.4490, sigma de 0.670%) da z de menos 0.31. Los 5 eventos dan z promedio de más 0.88 con t de más 2.12 (4 grados de libertad, valor crítico de 2.78, p de 0.10).
+Arma un estudio de eventos con 214 decisiones programadas del FOMC dentro del archivo (215 de 2000 a 2026, del calendario oficial de federalreserve.gov, sin llamadas de emergencia, votos por notación ni la reunión cancelada de marzo de 2020; la del 9 de diciembre de 2026 queda fuera porque usdmxn_diario.csv llega al 4 de diciembre) y 7,024 rendimientos diarios del USD/MXN de 2000 a 2026.
+Calcula la media de z, su t y la media de |z| para cada día relativo de menos 5 a más 5, 8 ventanas acumuladas definidas antes de ver los resultados con corrección de Holm, y un placebo de 10,000 repeticiones con 214 días normales de martes a jueves elegidos al azar.
+Revisa la estabilidad por época, sin las crisis (2008, 2009 y 2020), por año y con una prueba de descubrir en 2000 a 2012 y confirmar en 2013 a 2026. Mide el tamaño del movimiento (media de |z|) contra los días normales con el mismo placebo.
+Aplica la misma maquinaria a los días de choque definidos por los datos (|z| mayor a 3), conservando solo el primero de cada racha de 10 días para evitar ventanas traslapadas.
+Construye un backtester por eventos (EvMercado, EvSenal, EvOrden, EvFill, Motor y EstrategiaFed) que procesa una barra a la vez, lo muestra evento por evento con 6 barras reales alrededor del 28 de octubre de 2026, lo corre con las 214 decisiones (regla adaptativa: el signo sale de la media de z de eventos pasados y no opera hasta tener 8 eventos) y lo compara con el cálculo vectorizado de la misma regla.
+Mide la estrategia con costos de 0 a 10 puntos base por lado, con un retraso de una barra en la ejecución, contra la trampa vectorizada de operar en la dirección del rendimiento del mismo día, y con un placebo de la estrategia completa (2,000 mundos).
+Contenido
+clase39_eventos.ipynb: usa numpy, pandas, scipy, statsmodels y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv (de clases anteriores); el calendario de la Fed va escrito dentro del notebook, así que no hay archivos nuevos. Incluye dos ejercicios: uno guiado (reuniones con proyecciones económicas contra las demás) y uno por cuenta propia (un efecto de fin de mes, con ventanas, Holm, placebo y la pregunta de cuántas ventanas se habrían podido probar). Corre completo en unos 10 segundos.
+Qué aprendí
+El USD/MXN cae en promedio 0.286 sigmas el día de la decisión de la Fed (t de menos 3.49), que son 0.174% de rendimiento bruto (mediana de menos 0.178%), y sube 0.209 sigmas (t de más 2.89) el día siguiente. Los demás días de menos 5 a más 5 no pasan de |t| de 1.2. Los dos días juntos suman menos 0.077 sigmas (p de 0.46): el día +1 revierte casi por completo el día 0.
+De 8 ventanas, solo el día 0 (p de 0.0006, Holm de 0.0047) y el día +1 (p de 0.0043, Holm de 0.030) sobreviven a la corrección; la ventana de más 1 a más 5 (p de 0.039) queda en 0.235 con Holm. El placebo da p de 0.0006 para el día 0 y 0.0055 para el día +1; sus días normales promedian más 0.056 sigmas (desviación de 0.069), no cero, porque el USD/MXN ha subido en promedio.
+El efecto aguanta: menos 0.344 sigmas (t de menos 3.34) en 2000 a 2012 y menos 0.232 (t de menos 1.83) en 2013 a 2026; menos 0.258 (t de menos 2.97) sin 2008 y 2020; negativo en 22 de 27 años (van al revés 2001, 2011, 2014, 2025 y 2026, con más 0.13, más 0.03, más 0.35, más 0.38 y más 0.97). Descubierto solo con 2000 a 2012 (corto el día de la decisión), en 2013 a 2026 da más 0.172% por evento (t de más 2.04, acierta 57%).
+El día de la decisión es más movido: media de |z| de 0.958 contra 0.804 en días normales (razón de 1.19, placebo con p de 0.0006), pero en rendimiento bruto solo 7% más (desviación de 0.785% contra 0.736%).
+Los días de choque no dejan nada: de 88 días con |z| mayor a 3 quedan 74 sin traslape (64 alzas del USD/MXN); en los 5 días siguientes el menor p es 0.099 (día +4) y con Holm 0.495.
+El motor por eventos reproduce el cálculo vectorizado barra por barra con diferencia máxima de 0. La regla adaptativa eligió siempre corto (206 de 206 eventos con posición): más 0.169% por evento (desviación de 0.795%, acierta 63.6%, t de más 3.06), Sharpe de 0.60 anualizado solo de esos 8 días al año, ganancia anual de 1.35% con exposición de una vez, mejor evento de más 2.60%, peor de menos 3.46% y peor caída de la suma de menos 5.76%.
+Los costos casi se comen el efecto: más 0.149% por evento con 1 punto base por lado (t de 2.70), más 0.129% con 2 (2.33), más 0.069% con 5 (t de 1.25, casi un centavo por lado con el USD/MXN en 19.7) y menos 0.031% con 10.
+El momento de la ejecución cambia el signo: con una barra de retraso la ganancia por evento pasa de más 0.169% a menos 0.149% (t de menos 2.67). La trampa de operar en la dirección del rendimiento del mismo día da más 0.587% por evento (t de 15.7, acierta 100%, Sharpe de 3.0).
+El placebo de la estrategia (misma regla con 214 días normales al azar) da más 0.015% por evento (desviación de 0.055%, máximo de 2,000 mundos de más 0.194%) y el observado (más 0.169%) solo lo igualan 3 de 2,000 (p de 0.0015).
+Reuniones con proyecciones (marzo, junio, septiembre y diciembre) contra las demás: menos 0.343 sigmas (n de 104, t de menos 2.59) contra menos 0.232 (n de 110, t de menos 2.34), sin diferencia significativa (Welch con p de 0.50); la media de |z| es 1.064 contra 0.859.
+Fin de mes (ejercicio 2, 323 fines de mes): las ventanas de menos 1 a más 1 no dicen nada; la de menos 3 a 0 da más 0.289 sigmas (t de más 2.64, p de 0.009, Holm de 0.043 con 5 ventanas, placebo de 0.032). Con las 66 ventanas posibles la mejor es de menos 4 a menos 2 (t de 4.02, p de 0.012 contra un placebo que también escoge la mejor), con más 0.348 y más 0.351 sigmas en cada mitad, pero escogida con toda la muestra. Escogiendo la mejor ventana solo con 2000 a 2012 sale la de 0 a más 1 (t de menos 3.09) y en 2013 a 2026 da más 0.16 con signo contrario (t de 1.39): no se confirma.
+Conclusión
+
+Alrededor de las decisiones de la Fed hay un patrón estable en cierres diarios del USD/MXN: cae el día de la decisión y se recupera al siguiente. Es raro por azar (placebo de 0.0006), no depende de las crisis y se confirma al descubrirlo solo con la primera mitad, pero es pequeño (17 puntos base por evento), los dos últimos años van al revés y a 5 puntos base de costo por lado ya no es significativo. Un motor por eventos reproduce el cálculo vectorizado y obliga a respetar el momento de la información y de la ejecución: un día de retraso cambia el signo del resultado.
+
+Resultados
+
+Media de z alrededor de la decisión de la Fed (214 eventos de 2000 a 2026):
+
+Día relativo	Media de z	t	Media de |z|
+menos 5	menos 0.041	menos 0.57	0.843
+menos 4	más 0.050	más 0.71	0.804
+menos 3	más 0.006	más 0.09	0.743
+menos 2	más 0.047	más 0.61	0.840
+menos 1	menos 0.035	menos 0.48	0.783
+0 (decisión)	menos 0.286	menos 3.49	0.958
+más 1	más 0.209	más 2.89	0.839
+más 2	menos 0.099	menos 1.19	0.939
+más 3	más 0.053	más 0.77	0.744
+más 4	más 0.057	más 0.77	0.838
+más 5	más 0.087	más 1.06	0.898
+
+Ventanas acumuladas (8 ventanas, Holm):
+
+Ventana	Efecto (sigmas)	t	p	p con Holm
+menos 5 a menos 1	más 0.028	más 0.17	0.8681	1.0000
+menos 1 a menos 1	menos 0.035	menos 0.48	0.6327	1.0000
+0 a 0	menos 0.286	menos 3.49	0.0006	0.0047
+más 1 a más 1	más 0.209	más 2.89	0.0043	0.0300
+0 a más 1	menos 0.077	menos 0.73	0.4647	1.0000
+más 1 a más 5	más 0.307	más 2.07	0.0392	0.2352
+0 a más 5	más 0.021	más 0.13	0.8979	1.0000
+menos 5 a más 5	más 0.048	más 0.22	0.8251	1.0000
+
+Estabilidad del efecto del día 0:
+
+Muestra	Eventos	Media de z	t	Mediana
+Todos	214	menos 0.286	menos 3.49	menos 0.305
+2000 a 2012	104	menos 0.344	menos 3.34	menos 0.276
+2013 a 2026	110	menos 0.232	menos 1.83	menos 0.338
+Sin 2008 y 2020	199	menos 0.258	menos 2.97	menos 0.284
+Sin 2008, 2009 y 2020	191	menos 0.257	menos 2.85	menos 0.300
+
+Estrategia (corto USD/MXN al cierre anterior a la decisión, fuera al cierre del día de la decisión), 206 eventos con posición:
+
+Variante	Ganancia media por evento	t
+Sin costos	más 0.169%	más 3.06
+1 punto base por lado	más 0.149%	más 2.70
+2 puntos base por lado	más 0.129%	más 2.33
+5 puntos base por lado	más 0.069%	más 1.25
+10 puntos base por lado	menos 0.031%	menos 0.56
+Ejecución con 1 barra de retraso	menos 0.149%	menos 2.67
+Trampa: dirección del rendimiento del mismo día	más 0.587%	más 15.7
+Placebo (214 días al azar, 2,000 mundos)	más 0.015% (máximo más 0.194%)	p de 0.0015
+
+Días de choque (74 choques sin traslape), días siguientes:
+
+Día	Media de z	t	p
+más 1	menos 0.059	menos 0.45	0.653
+más 2	más 0.218	más 1.37	0.174
+más 3	menos 0.047	menos 0.32	0.749
+más 4	más 0.222	más 1.67	0.099
+más 5	más 0.035	más 0.23	0.818
+Limitaciones
+Las barras son cierres diarios de un proveedor, sin hora de corte conocida: el día +1 devuelve lo que se ganó el día 0, y con cierres diarios no se puede saber si es sobrerreacción del mercado o una convención de corte de las barras. La conclusión de que es operable necesitaría datos intradía y precios ejecutables (compra y venta).
+El calendario de la Fed se tomó de las páginas oficiales del FOMC. Se usaron solo las reuniones programadas (se excluyen llamadas de emergencia, votos por notación y la reunión cancelada de marzo de 2020, aunque algunas movieron el mercado), el último día de cada reunión como día de la decisión, y la página de 2003 trae además una entrada de reunión del 15 de septiembre que se descartó en favor del 16. No se separó por decisión (alza, baja o sin cambio) ni por sorpresa contra lo esperado, que es lo que más mueve al mercado.
+Las 8 ventanas del estudio se definieron antes de ver los resultados, pero el estudio se encontró y se probó con la misma muestra (solo la confirmación de 2013 a 2026 y el placebo de la estrategia dan algo de protección), los dos últimos años (2025 y 2026) van en sentido contrario, y la regla adaptativa siempre eligió corto, por lo que no prueba que sepa cambiar de signo.
+Los costos son supuestos por lado (0 a 10 puntos base) y no incluyen que una orden grande mueva el precio al cierre; el Sharpe de 0.60 mide solo 8 días al año con una exposición de una vez, y la ganancia de 1.35% al año es de un nocional completo sin apalancamiento.
+El motor por eventos usa una sola posición, un instrumento y ejecución al cierre de la barra (con retraso de 0 o 1 barra); no modela llenado parcial, libro de órdenes ni rechazos. La volatilidad EWMA inicial usa los primeros 60 rendimientos (un detalle de arranque con efecto despreciable).
+Los días de choque son 74 eventos con un umbral de 3 sigmas y 10 días de espera elegidos por mí y no se probaron otros. El placebo de los días normales supone que cualquier día de martes a jueves es comparable a un día de decisión.
+El ejercicio 2 (fin de mes) usa los últimos días hábiles de los cierres del archivo y ventanas de menos 5 a más 5; la mejor de 66 ventanas se escoge con la muestra completa y su confirmación limpia (descubrir en 2000 a 2012 y probar en 2013 a 2026) falla.
