@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 39)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 40)
 
 [Volver al README](../README.md)
 
@@ -554,3 +554,62 @@ Los costos son supuestos por lado (0 a 10 puntos base) y no incluyen que una ord
 El motor por eventos usa una sola posición, un instrumento y ejecución al cierre de la barra (con retraso de 0 o 1 barra); no modela llenado parcial, libro de órdenes ni rechazos. La volatilidad EWMA inicial usa los primeros 60 rendimientos (un detalle de arranque con efecto despreciable).
 Los días de choque son 74 eventos con un umbral de 3 sigmas y 10 días de espera elegidos por mí y no se probaron otros. El placebo de los días normales supone que cualquier día de martes a jueves es comparable a un día de decisión.
 El ejercicio 2 (fin de mes) usa los últimos días hábiles de los cierres del archivo y ventanas de menos 5 a más 5; la mejor de 66 ventanas se escoge con la muestra completa y su confirmación limpia (descubrir en 2000 a 2012 y probar en 2013 a 2026) falla.
+
+Clase 40: Caminata aleatoria, Wiener, Markov y martingalas
+Qué hace
+Construye una caminata aleatoria de pasos de más 1 o menos 1: lista a mano los 16 caminos de 4 pasos (conteos de 1, 4, 6, 4 y 1; esperanza de 0 y varianza de 4) y simula 20,000 caminatas para n de 1 a 1,024 para mostrar que la varianza es n (desviación de raíz de n) y que la distancia típica al origen se parece a raíz de 2n entre pi.
+Pasa al proceso de Wiener: escala la caminata (S_n entre raíz de n) para n de 4 a 2,500 y mide cuánto se parece a una normal; comprueba varianza igual al tiempo, incrementos independientes y estacionarios; y compara la variación cuadrática (suma de dW al cuadrado) con la variación total (suma de |dW|) en una trayectoria de 65,536 pasos dividida en 16 a 65,536 tramos.
+Plantea tres versiones de "caminata aleatoria" para el USD/MXN (rendimientos iid, independientes con varianza cambiante y solo no correlacionados) con 7,024 rendimientos diarios de 2000 a 2026: autocorrelaciones de r y de r al cuadrado, Ljung Box, y la razón de varianza de Lo y MacKinlay para q de 2, 5, 10, 20 y 60 con el estadístico homocedástico y el robusto a heterocedasticidad, con corrección de Holm.
+Mide la regla de la raíz del tiempo con rendimientos sin traslape (q de 1 a 250), la curtosis al agregar, el exponente de Hurst por escalamiento (comparado con 300 mundos de rendimientos barajados) y simula 1,000 mundos GARCH con colas t sin memoria en la media para calibrar el tamaño de las dos pruebas de razón de varianza.
+Estima una cadena de Markov de dos estados para la dirección (prueba chi cuadrada, potencias de P y costo de apostar contra el signo de ayer) y una de tres estados para la volatilidad (EWMA de 0.94 conocida antes de cada día, terciles): matriz de transición, duración esperada, distribución estacionaria, P a la 20 y razón de verosimilitud entre orden 1 y orden 2.
+Verifica martingalas por simulación (S_n, S_n al cuadrado menos n y la exponencial normalizada) con 200,000 caminatas, incluyendo las esperanzas condicionales; simula el casino de duplicar con 255 unidades de capital y 100 rondas (20,000 sesiones) y lo repite con los signos reales del USD/MXN en 70 sesiones sin traslape de 100 días.
+Prueba si el USD/MXN es martingala: regresión de r sobre 5 rezagos con errores HAC y el z del día siguiente tras días con |z| mayor a 2.
+Contenido
+clase40_caminata.ipynb: usa numpy, pandas, scipy, statsmodels y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv (de clases anteriores), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (la regla de la raíz del tiempo con meses calendario, por mitades) y uno por cuenta propia (el rebote tras un día de caída fuerte del dólar, con declusterizado, Holm, placebo y mitades). Corre completo en pocos segundos.
+Qué aprendí
+La varianza de la caminata es n: 4.0, 15.9, 64.4, 252 y 1,016 para n de 4, 16, 64, 256 y 1,024. Con n de 2,500 el reescalado ya da una normal (curtosis en exceso de más 0.04, probabilidades de 0.675 y 0.951 dentro de 1 y 2 desviaciones contra 0.683 y 0.954).
+En el Wiener la variación cuadrática se estabiliza en 1 (1.093, 1.035 y 1.003 con 256, 4,096 y 65,536 tramos) y la variación total crece como raíz de 2N entre pi (2.6, 13.2, 51.9 y 204.7).
+Los rendimientos del USD/MXN tienen media diaria de más 0.0105% y desviación de 0.725% (t de la media de 1.21, p de 0.225) y curtosis en exceso de 10.85. Las autocorrelaciones de r en los rezagos 1 a 5 son de menos 0.027, menos 0.016, más 0.011, menos 0.009 y menos 0.028 (banda de ruido de 0.023, Ljung Box con p de 0.003 y 0.001); las de r al cuadrado son de 0.23, 0.38, 0.22, 0.28 y 0.23 (p cercana a 0).
+Razón de varianza: 0.973, 0.943, 0.922, 0.938 y 0.940 para q de 2, 5, 10, 20 y 60. El z homocedástico da menos 2.25, menos 2.16, menos 1.93, menos 1.04 y menos 0.57; el robusto da menos 1.13, menos 1.02, menos 0.93, menos 0.54 y menos 0.35 (p de 0.26 a 0.73, Holm de 1 en todas). En 1,000 mundos sin memoria con volatilidad agrupada y q de 10, la prueba homocedástica rechaza cerca de 25% (debería ser 5%) y la robusta cerca de 5%.
+La regla de la raíz del tiempo (cociente de la desviación real entre la desviación diaria por raíz de q) da 0.965, 0.975, 1.053 y 0.906 para 5, 20, 60 y 250 días; la curtosis en exceso baja de 10.85 a 9.17, 6.78, 4.09 y menos 0.61. El exponente de Hurst es 0.488, dentro del ruido de los mundos barajados (0.498 con desviación de 0.015).
+Dirección: después de un día a la baja sube 50.8% de las veces y después de un día al alza sube 45.4% (chi cuadrada de 20.7, p menor a 0.001). Con P al cuadrado las filas ya son casi iguales (0.519 y 0.516) y con P a la 5 idénticas. Apostar contra el signo de ayer da más 0.0135% al día bruto (t de 1.56) y más 0.0030% con 1 punto base por lado (t de 0.34), menos 0.0076% con 2.
+Volatilidad: la probabilidad de quedarse en el mismo estado es de 95.5% en calma, 91.1% en normal y 95.5% en alta; de calma a alta en un día es 0.04%. Duración esperada de 22.3, 11.2 y 22.3 días. Con P a la 20, desde calma queda 54.0% en calma y desde alta solo 14.2%. Orden 1 contra orden 2: razón de verosimilitud de 197.6 con 12 grados de libertad (p cercana a 0).
+Martingalas: E[S_n], E[S_n al cuadrado menos n] y E[exponencial normalizada] se quedan en 0, 0 y 1 (diferencias del orden de 0.01 a 0.1, ruido de simulación). Dado S_10 igual a menos 4, menos 2, 0, 2 y 4, el promedio de S_11 es menos 4.00, menos 2.00, 0.00, 2.00 y 4.00.
+Casino de duplicar con moneda justa (20,000 sesiones): ganancia media de más 0.3 unidades (error estándar de 0.75), mediana de más 48, quiebran alrededor de 17% con resultado promedio de menos 233 y asimetría de menos 1.7. Con el USD/MXN real (70 sesiones): quiebran 10% (error estándar de 4.5 puntos) y la ganancia media es de más 16 unidades con error estándar de 10 (t de 1.59).
+Martingala del USD/MXN: ningún rezago de r es significativo (t de menos 1.36 a 0.44), prueba conjunta con p de 0.42 y R2 de 0.20%. Tras un día con z menor a menos 2 (n de 139) el z siguiente es de más 0.256 (t de 3.14, Holm de 0.004); tras z mayor a 2 (n de 257) es de menos 0.036 (p de 0.63). La correlación de r con su rezago es de menos 0.027 y la de r al cuadrado de más 0.231.
+Ejercicio 1 (323 meses calendario de enero de 2000 a noviembre de 2026, con 21.73 días hábiles por mes): desviación mensual de 3.16% contra 3.38% de la regla (cociente de 0.935); por mitades, 0.908 en 2000 a 2012 (2.96% contra 3.26%) y 0.958 en 2013 a 2026 (3.35% contra 3.49%).
+Ejercicio 2 (rebote tras caída fuerte del dólar, declusterizado con 10 días): quedan 178 días con z mayor a 2 y 119 con z menor a menos 2. Al alza los días 1 a 5 no dicen nada (z de menos 0.012 a menos 0.076, Holm de 1). A la baja el día 1 da más 0.276 (t de 3.03, p de 0.003, Holm de 0.030 con 10 pruebas) y los días 2 a 5 nada. Placebo con 119 días normales: promedio de más 0.014 (desviación de 0.094), p de 0.003. Por mitades: más 0.150 (t de 1.21, n de 56) en 2000 a 2012 y más 0.389 (t de 2.96, n de 63) en 2013 a 2026.
+Conclusión
+
+Para el USD/MXN, "caminata aleatoria" es verdad en el sentido débil y falsa en el fuerte: la media de mañana no se pronostica con los rendimientos pasados (razón de varianza robusta, regresión con rezagos), pero los rendimientos no son iid porque la volatilidad se agrupa (autocorrelación de r al cuadrado de 0.23 a 0.38 y cadena de Markov de volatilidad con duraciones de 11 a 22 días). Un juego justo, como el casino de duplicar, no cambia su esperanza con ninguna regla, solo cambia la forma de la distribución. El único hallazgo para seguir investigando es el rebote del día siguiente a una caída fuerte del dólar, que sobrevive a Holm y al placebo pero no se confirma limpiamente por mitades y vale unos 0.2% en unos 4 eventos al año.
+
+Resultados
+
+Razón de varianza del USD/MXN (7,024 rendimientos):
+
+q (días)	VR(q)	z homocedástico	z robusto	p robusto	p con Holm
+2	0.973	menos 2.25	menos 1.13	0.260	1.0
+5	0.943	menos 2.16	menos 1.02	0.309	1.0
+10	0.922	menos 1.93	menos 0.93	0.354	1.0
+20	0.938	menos 1.04	menos 0.54	0.589	1.0
+60	0.940	menos 0.57	menos 0.35	0.726	1.0
+
+Matriz de transición de la volatilidad (EWMA, terciles; filas hoy, columnas mañana):
+
+Hoy	Calma	Normal	Alta
+Calma	0.9551	0.0444	0.0004
+Normal	0.0444	0.9107	0.0449
+Alta	0.0000	0.0449	0.9551
+
+Rebote tras día extremo (declusterizado, z promedio del día siguiente):
+
+Lado	n	Día 1	t	p	p con Holm (10 pruebas)
+z mayor a 2	178	menos 0.012	menos 0.14	0.893	1.00
+z menor a menos 2	119	más 0.276	más 3.03	0.003	0.030
+Limitaciones
+Los rendimientos son de cierres diarios de un proveedor sin hora de corte conocida, y el rebote tras una caída fuerte podría depender de esa convención. No se probó con datos intradía ni con precios ejecutables.
+El umbral de 2 sigmas, la espera de 10 días y los terciles de la cadena de volatilidad son elecciones mías y no se probaron otros. El hallazgo del rebote se descubrió y se probó con la misma muestra, y solo hay 119 eventos en 27 años; sale en las dos mitades pero solo es significativo en la segunda.
+La razón de varianza usa rendimientos traslapados y, con q de 60, el error estándar es grande. El exponente de Hurst por escalamiento y la prueba contra mundos barajados asumen que el barajado conserva la volatilidad no condicional pero destruye su agrupamiento.
+La cadena de Markov de volatilidad usa estados que son función de una volatilidad suavizada (EWMA), por lo que la persistencia sale en parte de la propia suavización, y la prueba de orden 1 contra orden 2 supone observaciones independientes dado el estado, que no se cumple del todo.
+El casino de duplicar con datos reales solo tiene 70 sesiones sin traslape, así que su error estándar es amplio; las simulaciones con 255 unidades y 100 rondas son supuestos míos.
+Ejercicio 1: el rendimiento mensual usa el último cierre de cada mes calendario y deja fuera diciembre de 2026 por estar a medias. La diferencia entre 0.935 y 1 no se probó con una prueba formal en el notebook.
