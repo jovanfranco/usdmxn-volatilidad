@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 40)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 41)
 
 [Volver al README](../README.md)
 
@@ -613,3 +613,65 @@ La razón de varianza usa rendimientos traslapados y, con q de 60, el error est�
 La cadena de Markov de volatilidad usa estados que son función de una volatilidad suavizada (EWMA), por lo que la persistencia sale en parte de la propia suavización, y la prueba de orden 1 contra orden 2 supone observaciones independientes dado el estado, que no se cumple del todo.
 El casino de duplicar con datos reales solo tiene 70 sesiones sin traslape, así que su error estándar es amplio; las simulaciones con 255 unidades y 100 rondas son supuestos míos.
 Ejercicio 1: el rendimiento mensual usa el último cierre de cada mes calendario y deja fuera diciembre de 2026 por estar a medias. La diferencia entre 0.935 y 1 no se probó con una prueba formal en el notebook.
+
+Clase 41: Ecuaciones diferenciales estocásticas, integral y fórmula de Ito
+Qué hace
+Calcula a mano la integral de Ito de W dW con un camino de 4 tramos (incrementos de 0.60, menos 0.35, 0.80 y menos 0.20: suma de Ito de menos 0.2200, contra más 0.3613 del cálculo normal W_T al cuadrado entre 2) y con un camino fino de 65,536 pasos refinado a 16, 256, 4,096 y 65,536 tramos, comparando la suma de Ito (punto izquierdo) contra (W_T al cuadrado menos T) entre 2 y la del punto medio (Stratonovich) contra W_T al cuadrado entre 2.
+Comprueba con 100,000 caminos de 400 tramos que la integral de Ito tiene media cero, cumple la isometría (E[I al cuadrado] igual a T al cuadrado entre 2) y coincide camino por camino con (W_T al cuadrado menos T) entre 2.
+Verifica la fórmula de Ito (df igual a f prima dW más un medio f segunda dt) con 20,000 caminos de 2,000 tramos para f igual a exp(W) y f igual a W al cuadrado, con y sin el término extra.
+Simula un movimiento browniano geométrico (S_0 de 100, mu de 8%, sigma de 20%, 400,000 caminos) y compara media, mediana, media logarítmica y varianza logarítmica contra sus fórmulas, y tabula el arrastre por volatilidad (sigma al cuadrado entre 2) para sigma de 5% a 50%.
+Mide el error fuerte de los esquemas de Euler y de Milstein para el GBM (sigma de 30%, 20,000 caminos, de 4 a 128 pasos, con los mismos dW que la solución exacta) y su orden de convergencia.
+Calibra un GBM al USD/MXN con 7,024 rendimientos diarios de 2000 a 2026 y lo compara contra 2,000 historias simuladas en colas, agrupamiento de volatilidad y rendimientos a 250 días.
+Simula un proceso de Ornstein Uhlenbeck con discretización exacta (kappa de 2, sigma de 0.5), estima kappa con una regresión y su sesgo con 3 años de datos, y prueba reversión en el log del USD/MXN mensual (383 cierres de mes calendario de 1995 a noviembre de 2026) contra 5,000 caminatas aleatorias.
+Contenido
+clase41_ito.ipynb: usa numpy, pandas, scipy, statsmodels y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv (de clases anteriores), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (la fórmula de Ito con f(W) igual a W al cubo) y uno por cuenta propia (el arrastre por volatilidad del USD/MXN por año calendario de 2000 a 2025). Corre completo en unos 10 segundos.
+Qué aprendí
+La integral de Ito de W dW con 4 tramos da menos 0.2200 (la fórmula, menos 0.1387; el cálculo normal, más 0.3613). Con un camino fino el error contra (W_T al cuadrado menos T) entre 2 es de 0.0019, 0.0570, 0.0051 y 0.0001 con 16, 256, 4,096 y 65,536 tramos; la versión del punto medio da exactamente W_T al cuadrado entre 2 (0.1471) con error de 10 a la menos 16 con cualquier número de tramos, porque la suma se telescopea.
+Con 100,000 caminos: E[I] de menos 0.0027 (error estándar de 0.0022), E[I al cuadrado] de 0.4920 contra 0.5 de la teoría (la esperanza de la suma de W al cuadrado por dt es 0.4975), error típico camino por camino de 0.0282 contra (W_T al cuadrado menos T) entre 2 y de 0.5001 contra W_T al cuadrado entre 2 (el término T entre 2 que el cálculo normal se pierde).
+Con f igual a exp(W) el error típico es de 0.0173 con el término de Ito y de 0.6425 sin él; la media de exp(W_T) es 1.629 (teoría 1.649) y la mediana 0.975 (teoría 1). Con f igual a W al cuadrado el error típico es de 0.0250.
+GBM con mu de 8% y sigma de 20%: E[S_T] de 108.40 (teoría 108.33), mediana de 106.25 (teoría 106.18), media logarítmica de 0.0607 (teoría 0.0600), varianza logarítmica de 0.0399 (teoría 0.04) y probabilidad de terminar abajo de S_0 de 38.1% (teoría 38.2%). El arrastre por volatilidad es de 0.13, 0.50, 2.00, 4.50 y 12.50 puntos con sigma de 5%, 10%, 20%, 30% y 50% (con sigma de 50% y mu de 8% el rendimiento logarítmico esperado es de menos 4.5%).
+Error fuerte con sigma de 30%: Euler baja de 2.64 a 0.49 de 4 a 128 pasos (razón de 1.38 a 1.42 al duplicar) y Milstein de 0.51 a 0.018; el orden de convergencia es 0.49 para Euler (teoría 0.5) y 0.97 para Milstein (teoría 1.0). Con 128 pasos Milstein es unas 27 veces más preciso.
+Calibración del USD/MXN: rendimiento logarítmico medio de 2.64% al año, sigma de 11.51%, deriva del precio mu de 3.31% y arrastre de 0.66 puntos. Contra 2,000 historias del GBM: curtosis en exceso de 10.85 real contra 0.00; 83 días a más de 3 desviaciones contra 19.3; 22 a más de 5 contra 0.000; peor día de 12.1 desviaciones contra 3.9; autocorrelación de r al cuadrado de 0.231 contra 0.001. A 250 días la curtosis real es de menos 0.09 (GBM, menos 0.03) y el percentil 1% de menos 17.13% contra menos 25.24% del GBM (percentil 5%: menos 11.87% contra menos 16.54%; mediana: más 1.00% contra más 2.12%).
+Ornstein Uhlenbeck con kappa de 2: vida media de 0.347 años (87 días), varianza estacionaria simulada de 0.0617 (teoría 0.0625) y media a 1 año de 0.138 (teoría 0.135). Estimar kappa con 3 años de datos diarios da una mediana de 2.54 con rango de 5% a 95% de 1.22 a 4.74. En el log del USD/MXN mensual, phi es 0.9888 (kappa de 0.135 por año, vida media de 5.1 años), dentro de la banda de 0.9782 a 1.0026 de 5,000 caminatas aleatorias (promedio de 0.9940, p unilateral de 0.170).
+Ejercicio 1: con f igual a W al cubo, el error típico es de alrededor de 0.07 con el término 3 por la integral de W dt y de alrededor de 1.4 sin él; las medias de W_T al cubo y de la integral de W al cuadrado dW son cercanas a cero (del orden de 0.01).
+Ejercicio 2 (26 años calendario, 2000 a 2025): rendimiento aritmético promedio de 3.02%, logarítmico de 2.48% y diferencia de 0.54 puntos (sigma al cuadrado entre 2 promedio de 0.67 puntos); la diferencia es de 2.75 puntos en 2008, 2.26 en 2024 y 1.88 en 2016. Regresión de la diferencia contra sigma al cuadrado entre 2: pendiente de 0.85 (error estándar de 0.27), intercepto de menos 0.0003 y R al cuadrado de 0.29; la diferencia de un año individual correlaciona 0.999 con la mitad del cuadrado de su rendimiento logarítmico. Con sigma de 11.5% el arrastre es de 0.66 puntos (2.08 en 2008 con sigma de 20.4% y 1.69 en 2020 con 18.4%); con mu de 3.3% el rendimiento logarítmico esperado es de 2.64% y a 10 años desde 20 pesos el precio esperado es de 27.8 y la mediana de 26.0.
+Conclusión
+
+La fórmula de Ito es la regla de la cadena con un término extra de segundo orden que viene de que los pasos del Wiener al cuadrado suman el tiempo; omitirlo produce errores de bulto en la integral, en la solución del GBM y en la simulación (Euler contra Milstein). De ahí sale que el precio esperado crece a mu pero el precio típico (la mediana) crece a mu menos sigma al cuadrado entre 2. En el USD/MXN el arrastre es chico (0.66 puntos), y el GBM calibrado acierta el centro pero no tiene las colas ni el agrupamiento de volatilidad de los datos reales, así que no sirve para riesgo de cola de corto plazo; y el nivel del log USD/MXN no muestra reversión más allá de lo que da el sesgo de una caminata aleatoria.
+
+Resultados
+
+Convergencia fuerte de Euler y Milstein para el GBM (sigma de 30%, 20,000 caminos):
+
+Pasos	Error de Euler	Error de Milstein
+4	2.6391	0.5117
+8	1.8837	0.2698
+16	1.3687	0.1394
+32	0.9711	0.0711
+64	0.6855	0.0360
+128	0.4877	0.0181
+
+Arrastre por volatilidad con mu de 8%:
+
+Sigma	Rendimiento logarítmico esperado	Arrastre
+5%	más 0.0788	0.0013
+10%	más 0.0750	0.0050
+20%	más 0.0600	0.0200
+30%	más 0.0350	0.0450
+50%	menos 0.0450	0.1250
+
+GBM calibrado contra USD/MXN real (7,024 días):
+
+Medida	Real	GBM
+Curtosis en exceso diaria	10.85	0.00
+Días a más de 3 desviaciones	83	19.3
+Días a más de 5 desviaciones	22	0.000
+Peor día (desviaciones)	12.1	3.9
+Autocorrelación de r al cuadrado (rezago 1)	0.231	0.001
+Limitaciones
+El GBM calibrado supone volatilidad constante y rendimientos normales, así que por construcción no reproduce colas ni agrupamiento (aquí se usa justo para medir esa diferencia); la media y la volatilidad se calibran con toda la muestra y el arrastre se aproxima con un solo sigma para 27 años.
+La comparación a 250 días usa ventanas traslapadas del dato real (no son independientes) contra sumas de 250 rendimientos independientes del GBM; las diferencias de percentiles dependen de la semilla.
+Las comprobaciones de Ito y de la isometría son por simulación con 100,000 o 20,000 caminos y discretización de 400 a 2,000 tramos; sus errores de 0.5% y la media de exp(W_T) de 1.629 contra 1.649 son parte del ruido de simulación y de la cola derecha larga.
+El error fuerte se mide solo para el GBM (que tiene solución exacta) con sigma de 30% y T de 1 año; los órdenes de 0.49 y 0.97 no se verificaron para otros procesos.
+Ornstein Uhlenbeck: el sesgo de la estimación de kappa se midió con un solo juego de parámetros (kappa de 2, 3 años); la prueba de reversión del log USD/MXN usa datos mensuales de cierres de mes calendario y una caminata aleatoria con la misma deriva y volatilidad (sin colas gordas ni agrupamiento), y no distingue una reversión muy lenta con 383 meses.
+Ejercicio 2: 26 años calendario es una muestra chica para una regresión (error estándar de la pendiente de 0.27) y la volatilidad de cada año se estima con unos 250 rendimientos diarios.
