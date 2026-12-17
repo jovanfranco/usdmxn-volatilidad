@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 41)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 42)
 
 [Volver al README](../README.md)
 
@@ -675,3 +675,60 @@ Las comprobaciones de Ito y de la isometría son por simulación con 100,000 o 2
 El error fuerte se mide solo para el GBM (que tiene solución exacta) con sigma de 30% y T de 1 año; los órdenes de 0.49 y 0.97 no se verificaron para otros procesos.
 Ornstein Uhlenbeck: el sesgo de la estimación de kappa se midió con un solo juego de parámetros (kappa de 2, 3 años); la prueba de reversión del log USD/MXN usa datos mensuales de cierres de mes calendario y una caminata aleatoria con la misma deriva y volatilidad (sin colas gordas ni agrupamiento), y no distingue una reversión muy lenta con 383 meses.
 Ejercicio 2: 26 años calendario es una muestra chica para una regresión (error estándar de la pendiente de 0.27) y la volatilidad de cada año se estima con unos 250 rendimientos diarios.
+
+Clase 42: Cambio de medida, Radon Nikodym y Girsanov (intuitivo)
+Qué hace
+Resuelve a mano un árbol de un periodo (S_0 de 100, sube a 110 o baja a 90, tasa de 1% por periodo, probabilidad real de 0.70): calcula la probabilidad neutral al riesgo q igual a (1 más r menos d) entre (u menos d), la derivada de Radon Nikodym Z igual a q entre p en cada estado, verifica E_P[Z] igual a 1 y que cambiar de medida es ponderar, y valúa un call con strike de 100. Extiende el cálculo a 3 periodos (8 caminos con sus P, Q y Z) y verifica E_Q[X] igual a E_P[Z por X].
+Repite el cambio de medida con 50 periodos y 200,000 caminos simulados bajo P, comparando el promedio simple con el ponderado por Z, y mide el tamaño efectivo de muestra al ponderar.
+Verifica el teorema de Girsanov con 400,000 caminos de Wiener de 100 tramos y theta de 0.5: E_P[Z] y su martingala en 4 fechas, la media y varianza de W más theta t bajo P y bajo Q, probabilidades de colas y la probabilidad del máximo de toda la trayectoria contra el principio de reflexión.
+Escribe el GBM del USD/MXN (calibrado en la clase 41: mu de 3.31%, sigma de 11.51%) bajo P y bajo Q con un diferencial de tasas supuesto de 4%, tabula el precio de mercado del riesgo theta para diferenciales de 0% a 8% y mide el error estándar de mu con 27.9 años de datos.
+Valúa un call europeo sobre USD/MXN (último cierre de 19.7725, strike de 20.00, 3 meses, sigma histórica, rd de 7% y rf de 3% como supuestos ilustrativos) con Monte Carlo bajo Q contra la fórmula de Garman Kohlhagen, y repite la simulación bajo P con mu de menos 5% a más 15% para mostrar que el precio ponderado por Z no depende de mu.
+Usa Girsanov como muestreo por importancia para estimar P(W_1 mayor a 3.5) con 100,000 simulaciones y 200 repeticiones, contra Monte Carlo simple.
+Contenido
+clase42_girsanov.ipynb: usa numpy, pandas, scipy y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv (de clases anteriores), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (cambio de medida en un árbol de dos periodos con un put) y uno por cuenta propia (paridad put call por Monte Carlo y probabilidades bajo P y Q). Corre completo en unos 10 segundos. Las tasas de interés son supuestos ilustrativos, no las tasas de hoy.
+Qué aprendí
+Árbol de un periodo: q de 0.55 contra p de 0.70, Z de 0.7857 si sube y 1.5 si baja, E_P[Z] de 1.0000. El precio de hoy es 100.0000 con Q, 102.9703 con la probabilidad real y otra vez 100.0000 con P ponderando por Z. Un call con strike de 100 vale 5.4455 con Q y 6.9307 con P. Con 3 periodos los pesos Z van de 0.4851 (SSS) a 3.3750 (BBB), E_Q[pago] y E_P[Z por pago] son iguales (9.1416) y el call vale 8.8727.
+Con 50 periodos y 200,000 caminos bajo P: E_P[S_N] descontado es 432.161, E_P[Z por S_N] descontado es 99.707 y E_P[Z] es 0.994. El tamaño efectivo de muestra al ponderar es de 2,292 caminos (1.1%) y los pesos van de 4.03 por 10 a la menos 5 hasta 1,541.81, con mediana de 0.095.
+Girsanov con theta de 0.5: E_P[Z] de 0.9993 (0.9992, 0.9990 y 0.9997 en t de 0.25, 0.50 y 0.75). La media de W más theta t bajo P es de más 0.5013 y bajo Q de más 0.0016, con varianza de 0.9977. P(W tilde menor a 0) es 0.5005 bajo Q y 0.3090 bajo P; P(W tilde menor a menos 1) es 0.1581 bajo Q (teoría 0.1587) y 0.0667 bajo P. La probabilidad de que el máximo pase de 1 es 0.2918 bajo Q (0.3173 en continuo; con 100 tramos la corrección de discretización lleva la teoría a unos 0.29) y 0.4626 bajo P.
+GBM del USD/MXN con c de 4%: theta de menos 0.060; E_P[S_T] de 20.4462 (teoría 20.4374) y E_P[Z por S_T] de 20.5931 (forward bajo Q de 20.5794). Theta va de más 0.287 con c de 0% a menos 0.408 con c de 8%. El error estándar de mu con 27.9 años es de 2.18 puntos (intervalo de 95% de menos 0.97% a más 7.58%) y theta queda entre menos 0.43 y más 0.31.
+Call de 3 meses con strike de 20.00: precio exacto de Garman Kohlhagen de 0.4368 pesos y Monte Carlo bajo Q de 0.4368 con más menos 0.0013 (1,000,000 de simulaciones). Probabilidad de terminar en el dinero de 47.82% bajo Q (teoría de 47.85%). Con mu de menos 5%, 0%, 3.31%, 8% y 15%, el promedio ingenuo bajo P es de 0.2524, 0.3450, 0.4213, 0.5436 y 0.7623, el ponderado por Z de 0.4394, 0.4362, 0.4382, 0.4377 y 0.4367, y la probabilidad de terminar en el dinero bajo P de 32.81%, 40.91%, 46.69%, 54.81% y 66.43%.
+Muestreo por importancia para P(W_1 mayor a 3.5), teoría de 2.326 por 10 a la menos 4: Monte Carlo simple con media de 2.294 por 10 a la menos 4 y error relativo de 19.3%; muestreo por importancia con media de 2.326 por 10 a la menos 4 y error relativo de 0.7%, una reducción de varianza de 852 veces.
+Ejercicio 1 (árbol de dos periodos con u de 1.2, d de 0.8, r de 5% y p de 0.6): q de 0.625, Z de 1.0417 si sube y 0.9375 si baja; E_P[Z] de 1.0000; el put con strike de 100 vale 6.2925 con Q y con P ponderando por Z, y 6.9660 con P sin Z (diferencia de 0.6735); E_Q[S_2] descontado es 100.0000. Con p menor a q el activo rinde menos que la tasa libre de riesgo bajo P (valor esperado descontado de 98.1).
+Ejercicio 2 (referencias, con la misma normal para call y put): put por Monte Carlo de 0.4650 con más menos 0.0013 contra 0.4651 exacto; C menos P de alrededor de menos 0.0284 con más menos 0.0022 contra menos 0.0283 de la paridad; probabilidad de terminar en el dinero del put de 52.1% bajo Q y 53.3% bajo P con mu de 3.31%; con c de 6% (rd de 9%) el call vale 0.4854 y su probabilidad bajo Q sube a 51.3%.
+Conclusión
+
+Cambiar de medida es reponderar los mismos caminos con la derivada de Radon Nikodym Z, y bajo la medida neutral al riesgo todo activo crece a la tasa libre de riesgo (para una moneda, el diferencial de tasas), así que el precio de un derivado es el valor esperado descontado del pago bajo Q y no depende de mu. En el USD/MXN mu se conoce con un error estándar de 2.18 puntos, de modo que no podría identificarse con datos del activo, y eso es justo lo que Girsanov permite evitar. Q sirve para valuar y P para medir el riesgo de una posición, y la misma herramienta usada a propósito sirve para reducir la varianza de Monte Carlo en eventos raros.
+
+Resultados
+
+Pesos de un árbol y de una simulación, bajo P y Q:
+
+Medida	Estado o caminos	Valor
+Árbol de 1 periodo	q (Q) contra p (P)	0.55 contra 0.70
+Árbol de 1 periodo	Z si sube, Z si baja	0.7857 y 1.5
+Árbol de 3 periodos	Z mínimo y máximo	0.4851 y 3.3750
+50 periodos, 200,000 caminos	tamaño efectivo de muestra	2,292 (1.1%)
+
+Call de 3 meses sobre USD/MXN (S_0 de 19.7725, strike de 20.00, tasas supuestas):
+
+mu bajo P	Promedio ingenuo bajo P	Ponderado por Z	P(terminar en el dinero) bajo P
+menos 5.00%	0.2524	0.4394	32.81%
+0.00%	0.3450	0.4362	40.91%
+3.31%	0.4213	0.4382	46.69%
+8.00%	0.5436	0.4377	54.81%
+15.00%	0.7623	0.4367	66.43%
+
+Precio de mercado del riesgo con mu de 3.31% y sigma de 11.51%:
+
+c (rd menos rf)	theta	Forward a 1 año
+0%	más 0.287	19.7725
+2%	más 0.114	20.1719
+4%	menos 0.060	20.5794
+6%	menos 0.234	20.9952
+8%	menos 0.408	21.4193
+Limitaciones
+Las tasas (7% en pesos, 3% en dólares, diferencial de 4%) y el strike de 20.00 son supuestos ilustrativos, no datos de mercado; el precio del call es un ejemplo de Black Scholes con volatilidad constante de 11.51% (histórica) y no una cotización, y no incluye la sonrisa de volatilidad ni la prima de oferta y demanda.
+El GBM supone volatilidad constante y rendimientos normales, así que el modelo bajo Q hereda las limitaciones de la clase 41 (no tiene colas gordas ni agrupamiento de volatilidad); la comparación de precios bajo P usa la mu calibrada con un error estándar de 2.18 puntos.
+El teorema de Girsanov se verifica con theta constante y con 100 tramos; el máximo de la trayectoria se subestima por la discretización (0.2918 contra 0.3173 de la teoría continua) y no se probó con theta que dependa del tiempo o del estado.
+La reponderación con 50 periodos deja un tamaño efectivo de muestra de 1.1%, así que ese procedimiento solo sirve como ilustración; el muestreo por importancia se probó con un solo evento (W_1 mayor a 3.5) y un solo desplazamiento (theta de 3.5), no se optimizó.
+El ejercicio 1 usa un árbol recombinante de dos periodos con parámetros inventados y el ejercicio 2 usa las mismas tasas supuestas.
