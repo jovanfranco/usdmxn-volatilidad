@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 42)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 43)
 
 [Volver al README](../README.md)
 
@@ -732,3 +732,59 @@ El GBM supone volatilidad constante y rendimientos normales, así que el modelo 
 El teorema de Girsanov se verifica con theta constante y con 100 tramos; el máximo de la trayectoria se subestima por la discretización (0.2918 contra 0.3173 de la teoría continua) y no se probó con theta que dependa del tiempo o del estado.
 La reponderación con 50 periodos deja un tamaño efectivo de muestra de 1.1%, así que ese procedimiento solo sirve como ilustración; el muestreo por importancia se probó con un solo evento (W_1 mayor a 3.5) y un solo desplazamiento (theta de 3.5), no se optimizó.
 El ejercicio 1 usa un árbol recombinante de dos periodos con parámetros inventados y el ejercicio 2 usa las mismas tasas supuestas.
+
+Clase 43: Feynman Kac
+Qué hace
+Resuelve a mano la ecuación del calor (v_tau igual a un medio de v_xx, con tau como el tiempo que falta) con la idea de que la solución es el promedio de lo que ven muchos borrachos: con g(x) igual a x al cuadrado, v es x al cuadrado más tau. Verifica la ecuación con diferencias finitas y la compara con un Monte Carlo de 1,000,000 de borrachos.
+Resuelve un pago con pico, g(x) igual a máximo de x y 0, de tres formas (fórmula cerrada, Monte Carlo y diferencias finitas) y muestra que con dt entre dx al cuadrado igual a un medio el esquema explícito es una caminata aleatoria con probabilidades de un cuarto, un medio y un cuarto.
+Escribe el teorema completo (viento, difusión y fuga con descuento) y lo verifica con un Ornstein Uhlenbeck (kappa de 2, s de 0.5, valores ilustrativos): la fórmula cerrada cumple la ecuación con viento y el Monte Carlo con discretización exacta de 400,000 caminos coincide, con y sin descuento de 7%.
+Muestra por qué funciona (Ito sobre e a la menos r t por v de T menos t, X_t deja una martingala) y lo comprueba con el call de la clase 42: e a la menos rd t por V(t, S_t) tiene esperanza constante bajo Q y no bajo P (1,000,000 de caminos en 4 fechas).
+Resuelve la ecuación de Garman Kohlhagen en una malla de log S con Crank Nicolson y suavizado de Rannacher, mide el orden de convergencia (Nx igual a Nt de 50 a 800) y compara contra la fórmula cerrada y Monte Carlo con 1,000,000 de simulaciones.
+Saca delta y gamma de la malla y valúa en otros cinco spots sin volver a resolver.
+Contenido
+clase43_feynman_kac.ipynb: usa numpy, pandas, scipy y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv actualizado hasta el 16 de diciembre de 2026 (7,032 rendimientos), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (Feynman Kac con g(x) igual a x a la cuarta, con Monte Carlo, fórmula cerrada, verificación de la ecuación y diferencias finitas) y uno por cuenta propia (put y opción digital con la función pde_bs, y su orden de convergencia). Corre completo en unos 10 segundos. Las tasas de interés son supuestos ilustrativos, no las tasas de hoy.
+Qué aprendí
+Ecuación del calor con g(x) igual a x al cuadrado en x de 1.5 y tau de 2: v igual a 4.2500, con v_tau de 1.0000 igual a un medio de v_xx de 1.0000 y Monte Carlo de 4.2475 con más menos 0.0100.
+Pago con pico en tau de 1: en x de 0, la fórmula da 0.39894, el Monte Carlo 0.40028 y las diferencias finitas 0.39888. Las diferencias finitas (malla de 401 puntos, 800 pasos) quedan a menos 0.00002 a menos 0.00006 de la fórmula; el Monte Carlo coincide a menos de 0.0014 en los cinco puntos (comparten los mismos borrachos y sus desviaciones van juntas).
+Ornstein Uhlenbeck con x de 0.8 y tau de 0.7: v_tau de menos 0.14047 igual a mu v_x más un medio de s al cuadrado por v_xx (menos 0.14047); Monte Carlo de 0.09740 con más menos 0.00039 contra 0.09762 de la fórmula, y con descuento de 7% 0.09274 contra 0.09295.
+Martingala del call (S_0 de 19.9975, strike de 20.00, 3 meses, sigma de 11.51%, tasas de 7% y 3%, precio de 0.5575): bajo Q e a la menos rd t por V(t, S_t) queda entre 0.5572 y 0.5584 (ruido de unos 0.0015); bajo P con mu de 3.34% baja a 0.5531, 0.5488, 0.5438 y 0.5397 al vencimiento, porque mu es menor que c de 4%.
+Con el archivo actualizado el call vale 0.5575 pesos por dólar de nocional, contra 0.4368 de la clase 42 con el último cierre de 19.7725 (el dólar se acercó al strike).
+Convergencia de la PDE del call (precio exacto de 0.557487): error de menos 0.005753 (50 pasos), menos 0.001378 (100), menos 0.000325 (200), menos 0.000072 (400) y menos 0.000014 (800), con razones de 4.18, 4.25, 4.50 y 5.16 (segundo orden). Con 400 por 400 el precio es 0.5574 en unas decenas de milisegundos; el Monte Carlo con 1,000,000 de simulaciones da 0.5570 con más menos 0.0015.
+Delta de 0.57508 (exacta 0.57508) y gamma de 0.33729 (exacta 0.33728) con la malla de 800 por 800; la delta de cobertura de un call de 1 millón de dólares de nocional es de 575,083 dólares. Los precios en spots de 19.50 a 20.50 coinciden con los exactos a 4 o 5 decimales.
+Ejercicio 1 (g de x igual a x a la cuarta, x de 1, tau de 1.5): fórmula cerrada x a la cuarta más 6 x al cuadrado tau más 3 tau al cuadrado igual a 16.75; Monte Carlo de 16.78 con más menos 0.06 (varía con la semilla); v_tau y un medio de v_xx son ambos 15.0000; diferencias finitas con 1,200 pasos dan 16.7481.
+Ejercicio 2 (referencias, malla de 800 por 800): put de 0.3624 contra 0.3625 exacto; C menos P de 0.19504, igual a la paridad; digital de 0.5471 exacto con probabilidad de terminar en el dinero bajo Q de 55.7%, Monte Carlo cerca de 0.548 con más menos 0.001; delta del digital de 0.3374 (1600 por 1600) contra 0.3372; error del digital de menos 0.0305, menos 0.0147, menos 0.0069, menos 0.0030 y menos 0.0011 con 100, 200, 400, 800 y 1600 pasos (primer orden, por el salto del pago).
+Conclusión
+
+Feynman Kac dice que una ecuación diferencial parcial y una esperanza son la misma cosa: la solución de v_tau igual a mu v_x más un medio de sigma al cuadrado v_xx menos r v es el promedio descontado del pago sobre caminos aleatorios. La demostración usa Ito y martingalas: e a la menos r t por v de T menos t, X_t no tiene término de dt. En una variable de estado la ecuación en una malla converge en segundo orden y da el precio, la delta y la gamma de una vez; con muchas variables la malla crece exponencialmente y conviene Monte Carlo (clase 44). Los pagos con saltos bajan el orden de convergencia a uno.
+
+Resultados
+
+Tres métodos para el call de 3 meses sobre USD/MXN (S_0 de 19.9975, strike de 20.00, tasas supuestas):
+
+Método	Precio	Error o desviación
+Garman Kohlhagen (fórmula)	0.557487	0
+PDE Crank Nicolson 400 por 400	0.5574	menos 0.000072
+PDE Crank Nicolson 800 por 800	0.557473	menos 0.000014
+Monte Carlo bajo Q, 1,000,000	0.5570	más menos 0.0015
+
+Esperanza de e a la menos rd t por V(t, S_t) del call:
+
+t (años)	Bajo Q	Bajo P (mu de 3.34%)
+0.0000	0.5575	0.5575
+0.0625	0.5578	0.5531
+0.1250	0.5582	0.5488
+0.1875	0.5578	0.5438
+0.2500	0.5584	0.5397
+
+Delta y gamma del call (malla de 800 por 800):
+
+Cantidad	PDE	Exacta
+Delta	0.57508	0.57508
+Gamma	0.33729	0.33728
+Limitaciones
+Las tasas (7% en pesos, 3% en dólares), el strike de 20.00 y la volatilidad constante de 11.51% son supuestos ilustrativos, así que el precio del call de 0.5575 es un ejemplo de Garman Kohlhagen y no una cotización (sin sonrisa de volatilidad ni oferta y demanda). La diferencia contra los 0.4368 de la clase 42 viene de que el archivo ahora llega al 16 de diciembre (último cierre de 19.9975).
+Los parámetros del Ornstein Uhlenbeck (kappa de 2, s de 0.5) son ilustrativos y no están calibrados al USD/MXN; el Monte Carlo del OU y de la martingala tienen ruido de simulación (la martingala bajo Q oscila unos 0.0015 alrededor del precio).
+La PDE usa una malla uniforme en log S con fronteras de Dirichlet y un ancho de 8 desviaciones; no se probó con otros anchos, con mallas no uniformes ni con volatilidad que dependa de S o del tiempo. El orden de convergencia se midió solo para un call con un strike y un vencimiento.
+El pago con pico de la celda 3 usa fronteras simples (0 y x) y un solo tau; el esquema explícito solo es estable con dt entre dx al cuadrado menor o igual a 1, y no se probó con otros pasos.
+No cubre opciones americanas (clase 57), volatilidad estocástica (EDP de dos dimensiones, clase 59) ni derivación de Black Scholes por ecuación diferencial (clase 46); y no mide cuántas variables hacen que Monte Carlo le gane a la malla (se menciona, no se mide).
+El digital converge en primer orden y no se suavizó el pago ni se usó otro esquema; el error con 1600 pasos (0.0011) sigue arriba de 0.0005.
