@@ -1,4 +1,4 @@
-# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 43)
+# Bloque 3: Álgebra, cálculo, regresión y series de tiempo (clases 11 a 16, 35 a 44)
 
 [Volver al README](../README.md)
 
@@ -788,3 +788,62 @@ La PDE usa una malla uniforme en log S con fronteras de Dirichlet y un ancho de 
 El pago con pico de la celda 3 usa fronteras simples (0 y x) y un solo tau; el esquema explícito solo es estable con dt entre dx al cuadrado menor o igual a 1, y no se probó con otros pasos.
 No cubre opciones americanas (clase 57), volatilidad estocástica (EDP de dos dimensiones, clase 59) ni derivación de Black Scholes por ecuación diferencial (clase 46); y no mide cuántas variables hacen que Monte Carlo le gane a la malla (se menciona, no se mide).
 El digital converge en primer orden y no se suavizó el pago ni se usó otro esquema; el error con 1600 pasos (0.0011) sigue arriba de 0.0005.
+
+Clase 44: Monte Carlo y reducción de varianza
+Qué hace
+Resuelve a mano un ejemplo donde se calcula cuánto ayuda una variable antitética: estimar E de e a la U (igual a e menos 1) con dos evaluaciones. La varianza de e a la U es 0.24204, la covarianza con e a la (1 menos U) es menos 0.23421 (correlación de menos 0.9677), y el estimador antitético tiene 30.9 veces menos varianza que el de dos uniformes independientes. Lo verifica con 400,000 repeticiones.
+Define el call de 3 meses de las clases 42 y 43 (S_0 de 19.9975, strike de 20.00, sigma de 11.51%, tasas supuestas de 7% y 3%, precio exacto de Garman Kohlhagen de 0.557487) y seis estimadores: simple, antitético, control con una variable, control con dos variables, estratificado y Sobol. Verifica que son insesgados y mide el error de cada uno repitiendo la estimación muchas veces.
+Mide el orden 1 entre raíz de N del método simple (N de 100 a 25,600), la cobertura del intervalo de 95% y la reducción de varianza de cada técnica con N de 4,096 y 8,192, incluida la tabla de eficiencia (varianza por tiempo).
+Muestra cuándo las antitéticas empeoran (un straddle, con pago simétrico), la variable de control como regresión (R cuadrada de la regresión del pago contra los controles), la estratificación y Sobol en una dimensión, el muestreo por importancia de la clase 42 para un call muy fuera del dinero (strike de 23.00) y los números aleatorios comunes para una delta por diferencia finita.
+Contenido
+clase44_monte_carlo.ipynb: usa numpy, pandas, scipy (incluye scipy.stats.qmc para Sobol) y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv actualizado hasta el 16 de diciembre de 2026 (7,032 rendimientos), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (variable de control para el put y la paridad put call) y uno por cuenta propia (muestreo por importancia para una probabilidad de cola y para el precio del call con strike de 23.00, combinado con una variable de control). Corre completo en unos 15 segundos. Las tasas de interés, el strike y el vencimiento son supuestos ilustrativos.
+Qué aprendí
+Ejemplo a mano: Var(e^U) de 0.24204, Cov de menos 0.23421, varianza del estimador independiente de 0.12102 contra 0.00391 del antitético (30.9 veces menos); la simulación da 0.12117 y 0.00391, con medias de 1.71902 y 1.71834 contra 1.71828.
+Error de Monte Carlo del call con el método simple: la desviación de la estimación baja de 0.07374 con N de 100 a 0.00519 con N de 25,600 (teoría sigma del pago entre raíz de N: 0.07540 y 0.00471), con pendiente log log de menos 0.483. Un intervalo de 95% de una corrida con N de 1,000 cubre el precio exacto 94.7% de 2,000 veces. Un decimal más de precisión cuesta 100 veces más simulaciones.
+Antitéticas con N de 4,096 y 2,000 repeticiones: call con correlación de menos 0.542 entre f(z) y f(menos z) y 2.27 veces menos varianza (1 entre 1 más rho da 2.18); straddle con correlación de más 0.846 y 0.52 veces (la varianza se duplica).
+Variable de control con N de 4,096 y 2,000 repeticiones: la R cuadrada de la regresión del pago contra S_T entre S_0 es 0.7994 con un control y 0.9709 con dos, que implica reducciones teóricas de 5.0 y 34.3 veces; lo medido fue de 4.8 y 33.4 veces (desviación de 0.005245 y 0.001990 contra 0.011500 del simple). Con pocas repeticiones salen números como 4.3 o 26 por ruido.
+Estratificación y Sobol en una dimensión con N de 4,096: desviación de 0.0000866 y 0.0000881 contra 0.0114637 del simple, unas 17,000 veces menos varianza; la pendiente del error es de menos 0.51 con simple y menos 1.05 con Sobol. Es el mejor caso posible (un solo aleatorio por camino); no se probó con trayectorias largas.
+Muestreo por importancia, call con strike de 23.00 (precio exacto de 0.005051 pesos, probabilidad de terminar en el dinero de 1.11%, z estrella de 2.286), N de 10,000 y 300 repeticiones: el simple ve unos 112 caminos en el dinero y tiene error relativo de 12.6%; con desplazamiento mu de 2.29 unos 4,968 caminos llegan al dinero, el error relativo baja a 1.2% y la varianza es 110.1 veces menor. Con mu de 0, 1, 2, 3 y 4 la reducción es de 1.0, 12.0, 82.5, 162.3 y 49.9 veces.
+Delta del call por diferencia finita (exacta de 0.57508, h de 0.01, N de 10,000, 300 repeticiones): con normales distintas la desviación es de 0.50166; con normales comunes 0.00485 (10,684 veces menos varianza) y con el estimador pathwise 0.00488; las medias son 0.57476 y 0.57475.
+Eficiencia con N de 8,192 y 1,000 repeticiones (varianza por tiempo, los tiempos dependen de la computadora): antitético 1.9 veces menos varianza, control con una variable 4.9, control con dos variables 32.8, estratificado 36,227 y Sobol 36,531; eficiencias de unas 3, 3, 15, y más de 10,000 en los dos últimos.
+Ejercicio 1 (put con control S_T entre S_0, referencias): precio exacto de 0.36245; correlación de menos 0.81 y beta cercana a menos 8.0; error estándar de unos 0.0090 con el simple y 0.0053 con control; reducción de varianza de 2.9 veces. Usar S_T como control del put equivale a la paridad put call.
+Ejercicio 2 (referencias, strike de 23.00): probabilidad exacta de 0.011124; error relativo de 9.4% (teoría) a 9.8% (medido) con el simple; con importancia mu de z estrella 1.7% y 34 veces menos varianza, con mu de 1 y de 4 unas 10 y 9 veces; para el precio del call con importancia 133 veces menos varianza y 198 veces al agregar la indicadora ponderada como control.
+Conclusión
+
+Monte Carlo baja el error como 1 entre raíz de N, así que la reducción de varianza (obtener el mismo error con menos simulaciones) es lo que decide si un cálculo es viable. Cada técnica explota algo que se sabe del problema: las antitéticas la monotonía del pago, la variable de control una media conocida y la regresión del pago contra ella, la estratificación y Sobol la uniformidad de los puntos, el muestreo por importancia (el Girsanov de la clase 42) la forma del evento raro, y los números aleatorios comunes el hecho de que dos simulaciones cercanas comparten ruido. Hay que probar cada una contra un valor conocido y vigilar que no empeore (el straddle con antitéticas) ni se pase de largo (mu de 4 en el muestreo por importancia).
+
+Resultados
+
+Reducción de varianza para el call ATM de 3 meses (S_0 de 19.9975, strike de 20.00, precio exacto de 0.557487, N de 8,192, 1,000 repeticiones):
+
+Método	Desviación de la estimación	Veces menos varianza
+Simple	0.007928	1.0
+Antitético	0.005801	1.9
+Control con una variable	0.003572	4.9
+Control con dos variables	0.001384	32.8
+Estratificado	0.000042	36,227
+Sobol	0.000041	36,531
+
+Muestreo por importancia del call con strike de 23.00 (precio exacto de 0.005051, N de 10,000):
+
+Desplazamiento mu	Desviación	Error relativo	Veces menos varianza
+0 (simple)	0.000628	12.4%	1.0
+1	0.000183	3.6%	12.0
+2	0.000070	1.4%	82.5
+2.29 (z estrella)	0.000061	1.2%	110.1
+3	0.000050	1.0%	162.3
+4	0.000090	1.8%	49.9
+
+Delta del call (exacta de 0.57508):
+
+Método	Media	Desviación
+Diferencia con normales distintas	0.56257	0.50166
+Diferencia con normales comunes	0.57476	0.00485
+Pathwise	0.57475	0.00488
+Limitaciones
+Las tasas (7% en pesos, 3% en dólares), el strike de 20.00, el vencimiento de 3 meses y la volatilidad constante de 11.51% son supuestos ilustrativos; el call es un ejemplo de Garman Kohlhagen y no una cotización, y el archivo llega al 16 de diciembre de 2026 (las clases 40 a 42 usan datos hasta el 4 de diciembre).
+Todas las comparaciones son de una opción europea con una sola variable aleatoria. La ventaja de la estratificación y de Sobol (unas 17,000 veces) es el mejor caso y no se probó con pagos con trayectoria ni con varios activos, donde se reduce mucho; no se vio el puente browniano ni la ordenación por componentes principales.
+Las reducciones de varianza son de una corrida de 300 a 2,000 repeticiones y cambian con la semilla (por ejemplo 4.3 a 5.1 veces para el control con una variable); los tiempos y las eficiencias dependen de la computadora y de cómo se escribió el código.
+El muestreo por importancia usa un desplazamiento de una sola dimensión escogido a mano (z estrella) y un solo strike; no se optimizó y no se probó con trayectorias ni con carteras.
+La delta por diferencia finita con normales comunes se probó solo con un call (pago continuo); con pagos con saltos (digitales) se espera que sea inestable, pero no se probó en esta clase.
+El ejercicio 1 usa un solo put con un solo control y el ejercicio 2 un solo strike; las referencias de los ejercicios vienen de una corrida aparte con otra semilla.
