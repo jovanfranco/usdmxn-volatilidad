@@ -58,3 +58,62 @@ Las ventanas históricas de 63 días se traslapan, así que no son observaciones
 La paridad exacta es para opciones europeas; con ejercicio anticipado (americanas) solo valen desigualdades, que no se vieron en esta clase.
 Los costos del arbitraje (0.010 por opción y 0.003 en el spot) son supuestos; no se incluyó financiamiento distinto del supuesto, margen ni costos de crédito.
 No se probaron strikes ni plazos distintos con datos de mercado reales.
+
+Clase 46: Supuestos de Black Scholes y derivación por ecuación diferencial
+Qué hace
+Deduce a mano la ecuación de Garman Kohlhagen (V_t + ½σ²S²V_SS + (rd − rf) S V_S − rd V = 0) con la fórmula de Ito, la cobertura delta (Δ = V_S) y el no arbitraje, y muestra que la deriva μ se cancela.
+Comprueba con diferencias finitas que el call de Garman Kohlhagen (S_0 de 19.9975 al 16 de diciembre de 2026, strike de 20.00, 3 meses, sigma de 11.51% con 7,032 rendimientos, tasas supuestas de 7% y 3%) cumple la ecuación en 10 puntos (5 spots y 2 plazos), y que no la cumpliría si μ apareciera en ella.
+Verifica la relación entre theta y gamma y el paso de la ecuación a la ecuación del calor (u_τ = ½σ²u_xx), con el precio como promedio del pago contra una normal.
+Simula la cobertura delta de un vendedor del call con 4 a 252 rebalanceos en tres mundos con distinta μ, con volatilidad equivocada (σ_h de 8% a 16%) y con costos de operar.
+Repite la cobertura diaria en 6,969 ventanas históricas de 63 días hábiles del USD/MXN desde 2000.
+Mide con los datos los supuestos de volatilidad constante y de rendimientos normales, y el peso de las tasas.
+Contenido
+clase46_black_scholes_edp.ipynb: usa numpy, pandas, scipy y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv actualizado hasta el 16 de diciembre de 2026 (7,032 rendimientos), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (qué funciones cumplen la ecuación: put, forward, depósito en dólares, el dólar a secas y otra sigma) y uno por cuenta propia (cobertura con volatilidad equivocada y con costos). Corre completo en unos 12 segundos. Las tasas, el strike, el vencimiento y los costos de operar son supuestos ilustrativos.
+Qué aprendí
+Ecuación: el residuo de la ecuación con la fórmula de Garman Kohlhagen es de orden 1e-5 (de menos 2.4e-05 a más 1.2e-05) contra términos de 0.016 a 0.84; con μ de 15% en la ecuación el residuo sería de 0.8647 a 1.6477, y con μ de 3.34% de menos 0.0519 a menos 0.0989.
+Theta y gamma: con delta de 0.57508 y gamma de 0.33728, theta es de menos 1.3141 por año (menos 0.00360 por día), ½σ²S²Γ vale 0.8931 y Θ más ½σ²S²Γ es menos 0.4210, igual a rd V menos (rd menos rf) S Δ.
+Ecuación del calor: el residuo de u_τ menos ½σ²u_xx es de orden 1e-5 (mayor de 9.1e-05) y el promedio del pago contra la normal da 0.567329, igual al de la fórmula (diferencia de 3.8e-11), con precio de 0.557487 al multiplicar por e^(−rd τ).
+Cobertura discreta (20,000 caminos): con 63 rebalanceos la media del P&L es de menos 0.0011, más 0.0005 y menos 0.0002 para μ de menos 10%, 3.34% y 15%; la desviación baja de 0.1858 con 4 rebalanceos a 0.0493 con 63 y 0.0254 con 252 (33% de la prima de 0.5575 con 4 y 4.6% con 252), con pendiente en log log de menos 0.480.
+Volatilidad equivocada: vendiendo a σ_h de 8%, 10%, 11.51%, 14% y 16% con σ_r de 11.51%, el P&L medio es de menos 0.1381, menos 0.0597, menos 0.0001, más 0.0989 y más 0.1785, y la fórmula e^(rd T) ½(σ_h² menos σ_r²) ∫ e^(−rd t) S² Γ dt da menos 0.1382, menos 0.0596, 0.0000, más 0.0989 y más 0.1784.
+Costos de 1 punto base: el costo medio sube de 0.0026 con 4 rebalanceos a 0.0062 con 63 y 0.0112 con 252, mientras la desviación baja de 0.1856 a 0.0262.
+Historia real (6,969 ventanas traslapadas, rebalanceo diario, σ de 11.51%): desviación del P&L de 0.1657 contra 0.0496 simulada (3.34 veces), asimetría de menos 1.82 y curtosis de 8.17 (contra menos 0.22 y 1.66), percentil 1 de menos 0.5558 y mínimo de menos 1.6242; P&L peor que menos la prima en 0.99% de las ventanas (0.00% simulado) y pérdida de más de 0.10 en 12.0% (2.8% simulado); P&L medio de más 0.0632.
+Volatilidad realizada por ventana: mediana de 9.56%, percentil 5 de 5.40%, percentil 95 de 19.75% y máximo de 39.59%; en 30.6% de las ventanas superó 11.51% (P&L medio de menos 0.1155) y en las demás el P&L medio fue de más 0.1420; correlación de 0.856 con la fórmula.
+Supuestos medidos: volatilidad anual por año calendario de 6.2% (2005) a 20.4% (2008), razón de 3.3 veces, con los tres años más bajos en 6.5% y los tres más altos en 18.5%; volatilidad realizada de 63 días de 5.4% (percentil 5) a 19.7% (percentil 95) con máximo de 39.6%; autocorrelación de los rendimientos al cuadrado de 0.23, 0.38, 0.22, 0.28 y 0.22; curtosis en exceso de 10.84 y asimetría de 0.84; días a más de 3, 4 y 5 desviaciones: 83, 31 y 22 contra 19.0, 0.45 y 0.004 esperados.
+Sensibilidad del call a las tasas: un punto de rd mueve el precio más 0.0277, uno de rf menos 0.0283 y uno de σ más 0.0388.
+Ejercicio 1 (referencias): residuos de 6.2e-06 en valor absoluto para el put, de 9.4e-11 para el forward (valor 0.195035, con gamma cero) y de 1.0e-10 para el depósito en dólares; el dólar a secas tiene residuo de menos 0.599925, igual a menos rf S; con σ de 20% en fórmula y ecuación el residuo es de menos 3.3e-06 (call de 0.8890).
+Ejercicio 2 (referencias de otra corrida): con σ_r de 18% el P&L medio es de unos menos 0.259 (desviación de 0.145; la prima con σ_h de 18% es de 0.8107 contra 0.5575) y con σ_r de 8% de unos más 0.139; con costo de 10 puntos base el mínimo de costo medio más desviación queda en 63 rebalanceos (0.117), con 25 puntos base en 16 (0.197) y con 2 puntos base en 252 (0.049).
+Conclusión
+
+La ecuación de Black Scholes sale de armar con dólares una sombra de la opción: si se cubre con Δ igual a V_S, el riesgo y la deriva μ desaparecen y lo que queda debe ganar la tasa en pesos. Theta y gamma se compensan, y con un cambio de variable es la ecuación del calor de la clase 43. En la práctica la cobertura es discreta y su error baja como uno entre raíz de n; y lo que decide el resultado del vendedor es la volatilidad realizada contra la volatilidad con que cobró, no hacia dónde va el dólar. En USD/MXN la volatilidad no es constante y los rendimientos no son normales, así que la cobertura real tuvo 3.34 veces el error de la simulada: Black Scholes se usa como lenguaje de precios (volatilidad implícita), no como descripción del mercado.
+
+Resultados
+
+Error de cobertura delta del vendedor de un call de 3 meses (σ de 11.51%, μ de 3.34%, 20,000 caminos):
+
+Rebalanceos	Desviación del P&L	Desviación sobre la prima
+4	0.1858	33.3%
+16	0.0968	17.4%
+63	0.0493	8.8%
+252	0.0254	4.6%
+
+Vendedor cubierto a σ_h con el dólar a σ_r de 11.51% (252 rebalanceos):
+
+σ_h	Prima	P&L medio	Fórmula
+8.00%	0.4222	−0.1381	−0.1382
+10.00%	0.4991	−0.0597	−0.0596
+11.51%	0.5575	−0.0001	0.0000
+14.00%	0.6544	+0.0989	+0.0989
+16.00%	0.7325	+0.1785	+0.1784
+
+Cobertura de 63 días: mundo normal contra historia real:
+
+	Media	Desviación	Asimetría	Curtosis	Percentil 1	Mínimo
+Simulada	−0.0004	0.0496	−0.22	1.66	−0.1349	−0.3358
+Historia real (6,969 ventanas)	+0.0632	0.1657	−1.82	8.17	−0.5558	−1.6242
+Limitaciones
+Las tasas (7% en pesos, 3% en dólares), el strike de 20.00, el vencimiento de 3 meses, los costos de operar (1 punto base) y la volatilidad de 11.51% (de toda la muestra, no una implícita ni una estimada solo con datos pasados) son supuestos ilustrativos.
+Las ventanas históricas de 63 días se traslapan, así que no son observaciones independientes, y las tasas supuestas se aplican a todos los años. El P&L medio positivo de la historia (más 0.0632) viene de que la volatilidad realizada mediana (9.56%) quedó debajo de la usada, y no es una ventaja.
+La cobertura se simula con un solo vendedor, un solo strike y un solo vencimiento; no se modeló spread de compra y venta distinto al costo proporcional, ni márgenes, ni financiamiento distinto del supuesto.
+La fórmula del error de cobertura es una aproximación de primer orden y se probó con volatilidad constante; con volatilidad estocástica o saltos (clases 58 a 61) no se probó.
+La medición de los supuestos usa solo USD/MXN diario de cierre; las tasas no se midieron con datos de mercado.
+Las referencias del ejercicio 2 vienen de una corrida aparte con otra semilla, así que difieren un poco de la del notebook.
