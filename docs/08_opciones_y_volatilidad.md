@@ -1,3 +1,7 @@
+Opciones y volatilidad (clases 45 a 63)
+
+Detalle de cada clase del bloque 8: qué hace, qué aprendí, resultados y limitaciones. El resumen está en el README.
+
 Clase 45: Bases de opciones, arbitraje, payoffs y paridad put call
 Qué hace
 Resuelve a mano qué paga un call de 1,000,000 de dólares con strike de 20.00 y prima de 0.5575 (557,487 pesos): con S_T de 21.50 la utilidad es de 942,513 pesos, con S_T de 19.00 la pérdida es de 557,487 (la prima) y el break even es 20.5575.
@@ -58,7 +62,6 @@ Las ventanas históricas de 63 días se traslapan, así que no son observaciones
 La paridad exacta es para opciones europeas; con ejercicio anticipado (americanas) solo valen desigualdades, que no se vieron en esta clase.
 Los costos del arbitraje (0.010 por opción y 0.003 en el spot) son supuestos; no se incluyó financiamiento distinto del supuesto, margen ni costos de crédito.
 No se probaron strikes ni plazos distintos con datos de mercado reales.
-
 Clase 46: Supuestos de Black Scholes y derivación por ecuación diferencial
 Qué hace
 Deduce a mano la ecuación de Garman Kohlhagen (V_t + ½σ²S²V_SS + (rd − rf) S V_S − rd V = 0) con la fórmula de Ito, la cobertura delta (Δ = V_S) y el no arbitraje, y muestra que la deriva μ se cancela.
