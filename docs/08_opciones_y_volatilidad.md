@@ -145,3 +145,64 @@ Cobertura de 63 días: mundo normal contra historia real:
 * La fórmula del error de cobertura es una aproximación de primer orden y se probó con volatilidad constante; con volatilidad estocástica o saltos (clases 58 a 61) no se probó.
 * La medición de los supuestos usa solo USD/MXN diario de cierre; las tasas no se midieron con datos de mercado.
 * Las referencias del ejercicio 2 vienen de una corrida aparte con otra semilla, así que difieren un poco de la del notebook.
+
+Clase 47: Valuación neutral al riesgo
+Qué hace
+Encuentra a mano la probabilidad neutral al riesgo q en un mercado de una etapa (spot de 20.00, dólar a 22.00 o 18.00 en 3 meses, tasas supuestas de 7% en pesos y 3% en dólares) con la condición de que el depósito en dólares cueste hoy su promedio descontado, y comprueba el precio del call con la réplica.
+Muestra el caso sin q (arbitraje, con el dólar yendo solo a 22.00 o 20.50) y un mercado incompleto de tres escenarios y dos activos, donde el precio del call es un rango calculado con programación lineal.
+Cambia de numerario de la cuenta en pesos a la cuenta en dólares con la derivada de Radon Nikodym S_T sobre F, muestra la paradoja de Siegel y valúa el call de dólares como put de pesos en dólares (S_0 de 19.9975 al 16 de diciembre de 2026, strike de 20.00, 3 meses, sigma de 11.51% con 7,032 rendimientos).
+Obtiene la densidad neutral al riesgo con la fórmula de Breeden y Litzenberger (281 strikes de 14 a 28) y la compara con la distribución real de 6,969 ventanas históricas de 63 días hábiles.
+Valúa siete pagos distintos (forward, call, put, digital, S_T al cuadrado, ln S_T y un call con tope) con fórmula cerrada y con Monte Carlo bajo Q (2,000,000 de normales con antitéticas).
+Contenido
+clase47_neutral_riesgo.ipynb: usa numpy, pandas, scipy y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv actualizado hasta el 16 de diciembre de 2026 (7,032 rendimientos), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (mercado incompleto, paridad con cualquier q, straddle y teorema fundamental) y uno por cuenta propia (numerario, densidad con otra volatilidad y colas). Corre completo en unos 4 segundos. Las tasas, el strike, el vencimiento y los escenarios del juguete son supuestos ilustrativos.
+Qué aprendí
+Mercado completo: el forward es 20.2010, q es 0.55025 (1 menos q es 0.44975) y el call de strike 20.00 vale 1.0814 por q y por réplica (0.49626 dólares y un préstamo de 8.8439 pesos); una probabilidad de opinión de 30% de que suba daría 0.5896.
+Arbitraje: con el dólar yendo solo a 22.00 o 20.50, q es de menos 0.1993 (negativa), lo que equivale a un arbitraje.
+Mercado incompleto (22.00, 20.00 y 18.00): las q extremas son (0.1005, 0.8995, 0) y (0.5503, 0, 0.4497); el call vale entre 0.1975 y 1.0814 y el precio de dos escenarios es el extremo superior.
+Cambio de numerario: bajo la medida en pesos, E[S_T] es 20.1985 (el forward) y E[1/S_T] es 0.049673, que queda 0.332% arriba de 1/F (0.049509); bajo la medida en dólares, E[1/S_T] es 0.049509 y E[S_T] es 20.2655.
+Derivada de Radon Nikodym: E_f[max(1 menos K/S_T, 0)] es 0.028099 (error estándar de 0.000036) y reponderando los caminos en pesos por S_T sobre F es 0.028100 (0.000027); E_d[S_T/F] es 1.000001.
+Dualidad: el call en pesos sale de 0.557705 (error estándar de 0.000705) por Monte Carlo bajo la medida en dólares, y de 0.557487 con Garman Kohlhagen al revés y con el directo.
+Densidad de Breeden y Litzenberger: difiere de la lognormal exacta en 5.39e-05 como máximo (pico de 0.3444), integra 1.000000 y su media es 20.1985; el digital de strike 20.00 es 0.547126 por derivada contra 0.547137 exacto y Q(S_T mayor a 20) es 0.5568.
+Real contra neutral: la media histórica es 20.1547 (Q: 20.1985), la mediana 19.9564 (Q: 20.1651) y la desviación 1.1656 (Q: 1.1632); la curtosis en exceso de ln S_T es 4.52 y la asimetría 1.42; P(S_T mayor a 24) es 1.55% contra 0.12% de Q (unas 12.5 veces), y P(S_T mayor a 18) es 99.35% contra 97.58%.
+Pagos bajo Q (fórmula contra Monte Carlo): forward 0.19504 y 0.19501, call 0.55749 y 0.55725, put 0.36245 y 0.36225, digital 0.54714 y 0.54724, S_T al cuadrado 402.23052 y 402.22810, ln S_T 2.95184 y 2.95184, call con tope en 21.50 0.47427 y 0.47413; todas dentro de 1 error estándar.
+Ejercicio 1 (referencias): el put vale entre 0.0000 y 0.8839; call menos put es 0.1975 con las dos q extremas, igual a e^(−rd T)(F menos K); el straddle vale entre 0.1975 y 1.9653; con los escenarios 22.00, 21.00 y 20.50 el problema es infactible (estado 2).
+Ejercicio 2 (referencias): el call de strike 21.00 vale 0.17312; la diferencia de Jensen es de 0.332% con sigma de 11.51% y de 1.331% con 23%; con sigma de 15% la densidad integra 0.99999 con media de 20.1983; Q(S_T mayor a 24) es 0.12% contra 1.55% de la historia y la volatilidad lognormal que iguala a la historia es de unos 16%.
+Conclusión
+
+La probabilidad neutral al riesgo no es una creencia: es el peso que hace que cada activo cueste hoy su promedio descontado. Existe si y solo si no hay arbitraje y es única si el mercado es completo; con más escenarios que activos el precio es un rango. Depende del numerario (la paradoja de Siegel es la diferencia entre medir en pesos o en dólares), la densidad de Q sale de los precios de las opciones y es distinta de la real, que tiene cola derecha más pesada, y cualquier pago se valúa promediando bajo Q y descontando. Q sirve para valuar y la medida real para medir riesgo; no se pueden mezclar.
+
+Resultados
+
+Mercado de una etapa (spot de 20.00, dólar a 22.00 o 18.00, tasas supuestas de 7% y 3%):
+
+Concepto	Valor
+Forward a 3 meses	20.2010
+q (que suba)	0.55025
+Call de strike 20.00 (dos escenarios)	1.0814
+Rango del call con tres escenarios	0.1975 a 1.0814
+Rango del put con tres escenarios	0.0000 a 0.8839
+Rango del straddle con tres escenarios	0.1975 a 1.9653
+
+Cambio de numerario (S_0 de 19.9975, sigma de 11.51%, 3 meses):
+
+Medida	E[S_T]	E[1/S_T]
+Pesos (Q_d)	20.1985	0.049673
+Dólares (Q_f)	20.2655	0.049509
+
+Probabilidad de que S_T supere K a 3 meses:
+
+K	Q (lognormal)	P (historia)
+18.00	0.9758	0.9935
+19.00	0.8495	0.8987
+20.00	0.5568	0.4823
+21.00	0.2404	0.1650
+22.00	0.0651	0.0535
+23.00	0.0111	0.0234
+24.00	0.0012	0.0155
+Limitaciones
+Las tasas (7% en pesos, 3% en dólares), el strike de 20.00, el vencimiento de 3 meses, los escenarios del juguete (22.00, 20.00, 18.00 y 22.00, 21.00, 20.50) y la volatilidad constante de 11.51% son supuestos ilustrativos.
+La densidad de Q se calcula con una sola volatilidad, así que es lognormal por construcción; con precios de mercado reales sería la de una superficie de volatilidad (clases 53 y 54).
+La distribución real usa ventanas históricas de 63 días traslapadas aplicadas al spot de hoy, no son observaciones independientes, y la comparación con Q mezcla las tasas supuestas con 27 años de historia.
+La derivación de la dualidad y del cambio de numerario es con volatilidad constante y tasas constantes; con tasas estocásticas o volatilidad estocástica el cambio de numerario también cambia las deltas y no se probó.
+El rango de un mercado incompleto se calculó con tres escenarios de juguete y no con un modelo de saltos o de volatilidad estocástica.
+El Monte Carlo usa 2,000,000 de normales con antitéticas y una sola semilla; los errores estándar son de ese tamaño de muestra.
