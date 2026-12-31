@@ -206,3 +206,64 @@ La distribución real usa ventanas históricas de 63 días traslapadas aplicadas
 La derivación de la dualidad y del cambio de numerario es con volatilidad constante y tasas constantes; con tasas estocásticas o volatilidad estocástica el cambio de numerario también cambia las deltas y no se probó.
 El rango de un mercado incompleto se calculó con tres escenarios de juguete y no con un modelo de saltos o de volatilidad estocástica.
 El Monte Carlo usa 2,000,000 de normales con antitéticas y una sola semilla; los errores estándar son de ese tamaño de muestra.
+
+Clase 48: Árboles binomiales
+Qué hace
+Arma a mano un árbol de Cox, Ross y Rubinstein de 2 periodos para el call de 3 meses de USD/MXN (S_0 de 19.9975 al 16 de diciembre de 2026, strike de 20.00, tasas supuestas de 7% en pesos y 3% en dólares, sigma de 11.51% con 7,032 rendimientos) y lo resuelve hacia atrás con la probabilidad q de la clase 47.
+Define una función de árbol de n periodos (europeas y americanas, calls y puts, CRR y Jarrow Rudd) y mide su convergencia contra Garman Kohlhagen de n = 1 a 1000, con el promedio de n y n + 1 y con extrapolación de Richardson.
+Valúa opciones americanas (put y call) con n = 1000, calcula la frontera de ejercicio del put y la prima por strike, y repite con las tasas al revés.
+Saca delta, gamma y theta de los primeros nodos del árbol y las compara con las exactas, y compara la delta del put europeo y del americano.
+Arma árboles con ingredientes equivocados (sigma de 8% y 15%, probabilidad de opinión en lugar de q) para ver cuánto cambia el precio.
+Contenido
+clase48_arboles_binomiales.ipynb: usa numpy, pandas, scipy y matplotlib (no hay que instalar nada en Colab) con usdmxn_diario.csv actualizado hasta el 16 de diciembre de 2026 (7,032 rendimientos), sin archivos nuevos. Incluye una figura de 4 paneles y dos ejercicios: uno guiado (put americano de strike 20.50 en 3 periodos, tabla de nodos y efecto de la tasa en pesos) y uno por cuenta propia (digital, prima del call americano según rf, griegas con otro strike, call con barrera y reflexión sobre la probabilidad de opinión). Corre completo en unos 3 segundos. Las tasas, el strike y el vencimiento son supuestos ilustrativos.
+Qué aprendí
+A mano con n = 2: u es 1.04153, d es 0.96013 y q es 0.55141; los precios finales son 21.6928, 19.9975 y 18.4347, el call solo paga arriba (1.6928) y vale 0.5058 en el nodo inicial contra 0.5575 de Garman Kohlhagen; con p de 0.5 en lugar de q saldría 0.4159.
+Precio del call por número de periodos: 0.6654 con n = 1, 0.5058 con 2, 0.5943 con 3, 0.5465 con 10, 0.5553 con 50, 0.5564 con 100, 0.5573 con 500 y 0.5574 con 1000.
+Convergencia: el error crudo es de menos 0.00216 con n = 50, menos 0.00105 con 100 y menos 0.00024 con 400 (pendiente log log de menos 1.03, o sea proporcional a 1 sobre n); el promedio de n y n + 1 baja el error a menos 0.00002 con 50 y a 0.00001 con 100; Richardson con el promedio da 0.000021. El error crudo deja de pasar de 0.001 desde n = 108 y el del promedio desde n = 7. Con n = 50 y strikes de 19.00 a 21.00 el error va de menos 0.00252 a más 0.00216 y cambia de signo 12 veces.
+Americanas con rd de 7% y rf de 3%: el put vale 0.3813 contra 0.3625 europeo (prima de 0.0189, 5.2%) y el call 0.5574 contra 0.5575 (sin prima real). Con las tasas al revés el call americano vale 0.3790 contra 0.3603 europeo (prima de 0.0187) y el put no gana nada.
+Frontera de ejercicio del put (ejercer si el spot baja de): 18.628 en t de 0.010 años, 18.798 en 0.100, 19.143 en 0.200 y 19.495 en 0.240. La paridad con americanas es una banda: C menos P es 0.1761, entre menos 0.1519 y 0.3445 (con europeas es 0.1950).
+Prima del put americano por strike (n = 1000): 2.1% con K de 18.00 (0.0091 europeo, 0.0093 americano), 3.4% con 19.00, 5.2% con 20.00, 8.2% con 21.00 (0.9607 y 1.0396) y 10.9% con 22.00 (1.8064 y 2.0025).
+Griegas del árbol (n = 1000) contra exactas: delta 0.57506 contra 0.57508, gamma 0.33753 contra 0.33728 y theta de menos 1.3147 contra menos 1.3141 por año; con n = 10 salen 0.57360, 0.36721 y menos 1.3909. La delta del put americano llega a menos 1.0000 con spots de 17.00 y 18.00 y es menos 0.4468 con spot de 20.00 (europea menos 0.4166).
+Árbol de Jarrow Rudd contra CRR: con n = 1000 dan 0.55755 y 0.55740 contra 0.55749 exacto. Con n = 500 y sigma de 8% el call sale 0.4221, con 15% sale 0.6932 (bien armado 0.5573), con p de 0.50 sale 0.4664 y con p de 0.51 sale 0.7790. La distribución final con n = 400 tiene E[S_T] de 20.1985 y desviación de ln S_T de 0.05754, igual a sigma por raíz de T, y q por periodo es 0.50363.
+Ejercicio 1 (referencias): put de strike 20.50, europeo 0.6141 con n = 3 y 0.6222 con n = 500 (Garman Kohlhagen 0.6222), americano 0.6556 y 0.6629 (prima de 0.0406, 6.5%); en el periodo 2 solo se ejerce en el nodo de 18.7120 (1.7880 contra 1.7155 de seguir); la prima con n = 500 es 0.0012 con rd de 3%, 0.0181 con 5%, 0.0406 con 7% y 0.0662 con 9%.
+Ejercicio 2 (referencias): digital de strike 20.00 con exacto de 0.54714 y árbol de 0.50915 (n = 100), 0.54813 (101), 0.53570 (1000) y 0.54799 (1001), y el promedio no ayuda (0.52864); prima del call americano de menos 0.0002 con rf de 0% y 3%, 0.00127 con 7%, 0.00971 con 9% y 0.01994 con 11%; call de strike 21.00 con delta de 0.25667 (exacta 0.25671) y gamma de 0.27907 (0.27903); call up and out con barrera en 21.50 de 0.1826, 0.1818, 0.1704 y 0.1741 con n de 100, 400, 1000 y 2000, contra 0.5575 del call normal.
+Conclusión
+
+Un árbol binomial es la réplica de una etapa repetida n veces: con u, d y q de CRR se baja de los pagos finales al precio, y con n de 100 a 1000 el call de USD/MXN queda a menos de un décimo de centavo del exacto. El error baja como 1 sobre n pero el precio baila según dónde cae el strike entre los nodos, y promediar n y n + 1 lo calma. Su ventaja sobre Black Scholes es el ejercicio anticipado: con rd mayor que rf el put americano vale 5.2% más que el europeo y con rf mayor que rd es el call. Las griegas salen de los primeros nodos, y los ingredientes (sigma y las dos tasas) deciden el precio; con una probabilidad de opinión en lugar de q el árbol deja de valuar.
+
+Resultados
+
+Call de 3 meses (strike 20.00, exacto de Garman Kohlhagen 0.5575) por número de periodos:
+
+n	Precio	Error
+1	0.6654	+0.10788
+2	0.5058	−0.05171
+3	0.5943	+0.03680
+10	0.5465	−0.01104
+50	0.5553	−0.00216
+100	0.5564	−0.00105
+500	0.5573	−0.00019
+1000	0.5574	−0.00009
+
+Prima de ejercicio anticipado (n = 1000):
+
+Opción	Europea	Americana	Prima
+Put con rd de 7% y rf de 3%	0.3625	0.3813	0.0189
+Call con rd de 7% y rf de 3%	0.5575	0.5574	sin prima real
+Call con rd de 3% y rf de 7%	0.3603	0.3790	0.0187
+Put con rd de 3% y rf de 7%	0.5603	0.5602	sin prima real
+
+Griegas del call (exactas de Garman Kohlhagen: delta 0.57508, gamma 0.33728, theta menos 1.3141):
+
+n	Precio	Delta	Gamma	Theta
+10	0.54645	0.57360	0.36721	−1.3909
+50	0.55533	0.57477	0.34271	−1.3280
+200	0.55698	0.57500	0.33859	−1.3174
+1000	0.55740	0.57506	0.33753	−1.3147
+Limitaciones
+Las tasas (7% en pesos, 3% en dólares), el strike de 20.00, el vencimiento de 3 meses y la volatilidad constante de 11.51% (la de toda la muestra, no una implícita) son supuestos ilustrativos.
+El árbol usa sigma y tasas constantes; no se probó volatilidad estocástica, saltos ni tasas estocásticas, y con varias fuentes de riesgo el número de nodos se vuelve inmanejable (la clase 49 usa Monte Carlo).
+La convergencia se midió con un solo call y un solo strike (más un barrido de strikes con n = 50); el promedio de n y n + 1 y Richardson no mejoran el digital ni la barrera.
+La prima de ejercicio anticipado y la frontera se calcularon con n = 1000 y la frontera sale en escalones porque el spot solo toma los valores de los nodos.
+El call con barrera no converge limpio (0.1704 a 0.1826 según n) porque la barrera cae entre nodos; no se ajustó el árbol para que la barrera caiga en un nodo.
+Las griegas del árbol (gamma y theta sobre todo) tardan más en converger que el precio y la delta, y no se calcularon vega ni rho.
